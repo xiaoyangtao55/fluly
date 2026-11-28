@@ -83,6 +83,25 @@ private const val DEFAULT_JB_GIF_DURATION_MS = 1_000
 
 /** GIF 帧在视觉帧缓存里的名义成本（Movie 是 native 对象，没有 byteCount 可量）。 */
 private const val DEFAULT_JB_GIF_FRAME_COST_BYTES = 512 * 1024
+
+/**
+ * JB 位图解码缓存（[JbWatchBitmapCache]）的字节预算（KiB）。
+ *
+ * 真机（2.75GB 手表）native heap 归因实测：位图像素物理上住在 malloc 堆里，
+ * 各位图缓存的预算是相互独立叠加的。解码最长边压在 1024 内后单张最坏 4MB，
+ * 8 MB 足够同时驻留当前表盘的几张素材；淘汰后按需重解码即可，draw 路径
+ * 有 [JbWatchLastVisualFrameCache] 挡在前面，不直接走这里。
+ */
+internal const val JB_WATCH_BITMAP_CACHE_MAX_KIB = 8 * 1024
+
+/**
+ * JB 每图层「最后视觉帧」缓存（[JbWatchLastVisualFrameCache]）的字节预算。
+ *
+ * 它挡着 30Hz 绘制路径的逐帧文件 stat + 解码，是三层位图缓存里最不能省的一档，
+ * 但 12 MB 会让跨表盘的陈旧帧长期滞留；6 MB 仍能同时驻留当前表盘的全部
+ * 图层帧（图层帧多为 360-480px，单张 ~0.7MB），换表盘后旧表盘的帧先淘汰。
+ */
+internal const val JB_WATCH_LAST_VISUAL_FRAME_CACHE_MAX_BYTES = 6 * 1024 * 1024
 private val JB_PROTECTED_IMAGE_KEY = byteArrayOf(0x53, 0x57, 0x48, 0x6E, 0x2D)
 private const val JB_STANDARD_BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 private const val JB_CUSTOM_BASE64 = "ABCgEFGHIJK4MNOPQRSTUVWXYZabcdefDhijklmnopqrstuvwxyz0123L56789+/"
@@ -1888,7 +1907,7 @@ internal fun jbLayerCandidatesKey(layer: JbWatchLayer, animationElapsedMs: Long)
  * 线程可能同时持有同一帧，过早 recycle 会把正在绘制的位图打穿。
  */
 private object JbWatchLastVisualFrameCache {
-    private const val MAX_CACHE_BYTES = 12 * 1024 * 1024
+    private const val MAX_CACHE_BYTES = JB_WATCH_LAST_VISUAL_FRAME_CACHE_MAX_BYTES
     private val cache = object : LruCache<String, JbWatchResolvedVisual>(MAX_CACHE_BYTES) {
         override fun sizeOf(key: String, value: JbWatchResolvedVisual): Int =
             value.frame.bitmap?.byteCount ?: DEFAULT_JB_GIF_FRAME_COST_BYTES
@@ -1911,7 +1930,7 @@ private object JbWatchLastVisualFrameCache {
 }
 
 private object JbWatchBitmapCache {
-    private const val MAX_CACHE_KB = 24 * 1024
+    private const val MAX_CACHE_KB = JB_WATCH_BITMAP_CACHE_MAX_KIB
 
     /** 解码最长边上限；与标准表盘渲染器的 decodeBitmapSafely 对齐。 */
     private const val MAX_DECODED_SIDE = 1024
