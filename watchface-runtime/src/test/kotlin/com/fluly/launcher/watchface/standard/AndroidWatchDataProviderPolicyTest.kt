@@ -31,6 +31,86 @@ class AndroidWatchDataProviderPolicyTest {
     }
 
     @Test
+    fun unknownFaceTagUsageKeepsEverySensorRegistered() {
+        for (type in listOf(
+            Sensor.TYPE_HEART_RATE,
+            Sensor.TYPE_STEP_COUNTER,
+            Sensor.TYPE_ACCELEROMETER,
+            Sensor.TYPE_GYROSCOPE,
+            Sensor.TYPE_ROTATION_VECTOR,
+            Sensor.TYPE_MAGNETIC_FIELD,
+        )) {
+            assertTrue(watchFaceNeedsSensor(type, usage = null))
+        }
+    }
+
+    @Test
+    fun clockOnlyFaceSkipsEverySensorStream() {
+        val usage = WatchSensorTagUsage(
+            needsHeartRate = false,
+            needsSteps = false,
+            needsCompass = false,
+            needsGyro = false,
+        )
+        for (type in listOf(
+            Sensor.TYPE_HEART_RATE,
+            Sensor.TYPE_STEP_COUNTER,
+            Sensor.TYPE_ACCELEROMETER,
+            Sensor.TYPE_GYROSCOPE,
+            Sensor.TYPE_ROTATION_VECTOR,
+            Sensor.TYPE_MAGNETIC_FIELD,
+        )) {
+            assertFalse(watchFaceNeedsSensor(type, usage))
+        }
+    }
+
+    @Test
+    fun heartRateOnlyFaceRegistersHeartRateButNoMotionOrCompass() {
+        val usage = WatchSensorTagUsage(
+            needsHeartRate = true,
+            needsSteps = false,
+            needsCompass = false,
+            needsGyro = false,
+        )
+        assertTrue(watchFaceNeedsSensor(Sensor.TYPE_HEART_RATE, usage))
+        assertFalse(watchFaceNeedsSensor(Sensor.TYPE_STEP_COUNTER, usage))
+        assertFalse(watchFaceNeedsSensor(Sensor.TYPE_ACCELEROMETER, usage))
+        assertFalse(watchFaceNeedsSensor(Sensor.TYPE_GYROSCOPE, usage))
+        assertFalse(watchFaceNeedsSensor(Sensor.TYPE_ROTATION_VECTOR, usage))
+    }
+
+    @Test
+    fun compassOnlyFaceKeepsTiltFusionAccelerometerOnlyWithoutRotationVector() {
+        val usage = WatchSensorTagUsage(
+            needsHeartRate = false,
+            needsSteps = false,
+            needsCompass = true,
+            needsGyro = false,
+        )
+        // 有 ROTATION_VECTOR 时单个传感器就够，加速度计不必陪跑。
+        assertFalse(watchFaceNeedsSensor(Sensor.TYPE_ACCELEROMETER, usage, hasRotationVectorSensor = true))
+        assertTrue(watchFaceNeedsSensor(Sensor.TYPE_ROTATION_VECTOR, usage, hasRotationVectorSensor = true))
+        // 退回磁力计的设备上，headingFromMagnetometer 缺 gravity 直接 null ——
+        // 倾角补偿的加速度计必须跟罗盘标签一起上。
+        assertTrue(watchFaceNeedsSensor(Sensor.TYPE_ACCELEROMETER, usage, hasRotationVectorSensor = false))
+        assertTrue(watchFaceNeedsSensor(Sensor.TYPE_MAGNETIC_FIELD, usage, hasRotationVectorSensor = false))
+    }
+
+    @Test
+    fun motionFaceKeepsAccelerometerAlongsideGyroscopeButNotCompassOrHeartRate() {
+        val usage = WatchSensorTagUsage(
+            needsHeartRate = false,
+            needsSteps = false,
+            needsCompass = false,
+            needsGyro = true,
+        )
+        assertTrue(watchFaceNeedsSensor(Sensor.TYPE_ACCELEROMETER, usage))
+        assertTrue(watchFaceNeedsSensor(Sensor.TYPE_GYROSCOPE, usage))
+        assertFalse(watchFaceNeedsSensor(Sensor.TYPE_ROTATION_VECTOR, usage))
+        assertFalse(watchFaceNeedsSensor(Sensor.TYPE_HEART_RATE, usage))
+    }
+
+    @Test
     fun revokedHeartRatePermissionMasksPreviouslyMeasuredValue() {
         assertEquals(72, watchHeartRateValue(hasPermission = true, value = 72))
         assertNull(watchHeartRateValue(hasPermission = false, value = 72))
