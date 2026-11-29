@@ -56,6 +56,32 @@ internal fun watchSensorActiveInMode(sensorType: Int, ambientMode: Boolean): Boo
     !ambientMode || sensorType == Sensor.TYPE_STEP_COUNTER
 
 /**
+ * 这张表盘是否需要某路传感器：tag 使用信息未知（null，JB 表盘/编辑器预览等
+ * 尚未解析表达式的场景）时全部放行 —— 宁可多听一路，不可让 {shr} 读成 "--"。
+ *
+ * 加速度计服务两个主人：运动标签的 pitch/roll 合成（[WatchSensorTagUsage.needsGyro]），
+ * 以及没有 ROTATION_VECTOR 时磁力计航向的倾角补偿（[WatchSensorTagUsage.needsCompass]，
+ * 见 [AndroidWatchDataProvider.headingFromMagnetometer] 缺 gravity 直接 null），
+ * 所以它的判定是两者的或。全量注册曾把五路传感器以 SENSOR_DELAY_NORMAL 全打到
+ * 主线程（50-100 事件/秒，真机剖析交互期 CPU 的最大单项），这是按需注册的收口守卫。
+ */
+internal fun watchFaceNeedsSensor(
+    sensorType: Int,
+    usage: WatchSensorTagUsage?,
+    hasRotationVectorSensor: Boolean = true,
+): Boolean {
+    if (usage == null) return true
+    return when (sensorType) {
+        Sensor.TYPE_HEART_RATE -> usage.needsHeartRate
+        Sensor.TYPE_STEP_COUNTER -> usage.needsSteps
+        Sensor.TYPE_ACCELEROMETER -> usage.needsGyro || (!hasRotationVectorSensor && usage.needsCompass)
+        Sensor.TYPE_GYROSCOPE -> usage.needsGyro
+        Sensor.TYPE_ROTATION_VECTOR, Sensor.TYPE_MAGNETIC_FIELD -> usage.needsCompass
+        else -> true
+    }
+}
+
+/**
  * 位置权限的单一口径：谁要坐标，就从这里问、从这里申请。
  *
  * ## 为什么要有这个 object
@@ -162,6 +188,20 @@ internal class AndroidWatchDataProvider(
         if (!ambient) brightSinceElapsedMs = SystemClock.elapsedRealtime()
         if (restart) start()
     }
+    /**
+     * 渲染器 prepare 完成时推送的传感器需求；null = 未知（JB 表盘/编辑器预览），
+     * [watchFaceNeedsSensor] 对 null 一律放行。换表盘需求会变，推送即可能重启。
+     */
+    private var faceSensorUsage: WatchSensorTagUsage? = null
+
+    override fun onFaceSensorTagUsage(usage: WatchSensorTagUsage?) {
+        if (faceSensorUsage == usage) return
+        val restart = started
+        if (restart) stop()
+        faceSensorUsage = usage
+        if (restart) start()
+    }
+
     private var started = false
     private var batteryReceiverRegistered = false
     private var connectivityReceiverRegistered = false
@@ -302,7 +342,7 @@ internal class AndroidWatchDataProvider(
         } else {
             steps = null
         }
-        if (!ambientMode && hasHeartRatePermission(appContext)) {
+        if (!ambientMode && faceSensorUsage?.needsHeartRate != false && hasHeartRatePermission(appContext)) {
             registerSensor(Sensor.TYPE_HEART_RATE)
         }
         if (ambientMode) return
@@ -313,6 +353,10 @@ internal class AndroidWatchDataProvider(
             registerSensor(Sensor.TYPE_ROTATION_VECTOR)
         } else {
             registerSensor(Sensor.TYPE_MAGNETIC_FIELD)
+            // 磁力计航向要做倾角补偿，离不开加速度计（headingFromMagnetometer
+            // 缺 gravity 直接 null）：只有表盘同时要运动标签时加速度计才在上面
+            // 注册过，这里为罗盘补齐。同一路传感器重复注册是幂等更新。
+            registerSensor(Sensor.TYPE_ACCELEROMETER)
         }
     }
 
@@ -623,7 +667,7 @@ internal class AndroidWatchDataProvider(
         refreshBluetoothState()
         (weatherSource as? WatchWeatherRepository)?.requestRefresh()
             ?: runCatching { weatherSource.snapshot(System.currentTimeMillis()) }
-        if (!ambientMode && hasHeartRatePermission(appContext)) {
+        if (!ambientMode && faceSensorUsage?.needsHeartRate != false && hasHeartRatePermission(appContext)) {
             // 很多手表的心率传感器只在（重新）注册监听时才开始一次新的测量，
             // 所以点按心率组件时重新武装传感器来触发刷新。这也覆盖了
             // “先启动、后授权”的场景：授权后的第一次点按会把传感器接上。
@@ -752,6 +796,7 @@ internal class AndroidWatchDataProvider(
 
     private fun registerSensor(type: Int) {
         if (!watchSensorActiveInMode(type, ambientMode)) return
+        if (!watchFaceNeedsSensor(type, faceSensorUsage, hasRotationVectorSensor)) return
         val sensor = sensorManager?.getDefaultSensor(type) ?: return
         runCatching {
             sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)

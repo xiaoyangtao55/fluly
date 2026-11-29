@@ -1171,6 +1171,45 @@ data class WatchCalendarEvent(
     val endEpochMs: Long? = null,
 )
 
+/**
+ * 一张表盘实际引用的传感器标签分类（见 [WatchmakerTagResolver.resolveSensorTagUsage]）。
+ *
+ * 渲染器在导入期算好、prepare 完成时经 [WatchDataProvider.onFaceSensorTagUsage]
+ * 推给数据提供方，后者据此跳过没人监听的传感器。布尔全 false 是合法状态
+ * （纯时钟表盘一路传感器都不需要）；「未知」用 null 表示，不是全 false。
+ */
+data class WatchSensorTagUsage(
+    val needsHeartRate: Boolean,
+    val needsSteps: Boolean,
+    val needsCompass: Boolean,
+    val needsGyro: Boolean,
+) {
+    /** 逐类取或：多份来源（属性 + Lua 脚本）合并成一张脸的总需求。 */
+    fun merge(other: WatchSensorTagUsage): WatchSensorTagUsage = WatchSensorTagUsage(
+        needsHeartRate = needsHeartRate || other.needsHeartRate,
+        needsSteps = needsSteps || other.needsSteps,
+        needsCompass = needsCompass || other.needsCompass,
+        needsGyro = needsGyro || other.needsGyro,
+    )
+
+    /**
+     * 计入 `gyro=` 视差属性。视差层靠加速度计合成的 pitch/roll 驱动，但不经
+     * {sgx} 标签出现 —— 渲染器扫完标签后把这一项并进来，漏了它视差会冻结。
+     */
+    fun withGyroParallax(enabled: Boolean): WatchSensorTagUsage =
+        if (enabled) copy(needsGyro = true) else this
+
+    companion object {
+        /** 合并的幺元：没有任何来源时从这里起步。 */
+        val ALL_UNNEEDED = WatchSensorTagUsage(
+            needsHeartRate = false,
+            needsSteps = false,
+            needsCompass = false,
+            needsGyro = false,
+        )
+    }
+}
+
 fun interface WatchDataProvider {
     fun snapshot(nowEpochMs: Long): WatchDataSnapshot
 
@@ -1180,6 +1219,16 @@ fun interface WatchDataProvider {
      * measurement; providers without live sources can ignore it.
      */
     fun requestRefresh() {}
+
+    /**
+     * 渲染器在表盘导入完成后推送「这张表盘实际用到哪几类传感器标签」。
+     *
+     * 只有解析过表达式的标准/WatchMaker 表盘会推送；JB 表盘、编辑器预览等
+     * 场景没有编译报告，实现方收到 null（或从未收到推送）时应保持全量注册
+     * —— 宁可多听一路，不可让 {shr} 读成 "--"。默认空实现：无传感器数据源
+     * 的 provider 不必理会。
+     */
+    fun onFaceSensorTagUsage(usage: WatchSensorTagUsage?) {}
 }
 
 /** Optional, application-owned weather source. No location/network permission is requested here. */
@@ -2422,11 +2471,53 @@ object WatchmakerTagResolver {
     private val TAG_IDENTIFIER = Regex("""[A-Za-z_][A-Za-z0-9_]*""")
 
     fun usesLocationTags(raw: String): Boolean =
+        usesAnyTag(raw, LOCATION_TAGS)
+
+    /**
+     * 传感器标签按需注册的名单：`resolve()` 会真正读取传感器快照的标签。
+     *
+     * 解析为常量的 `sstr`（stress）与健康扩展族（`sdst`/`scal` 等）不算 ——
+     * 它们不需要传感器有心跳/步数。`shr_1..9` 历史标签也列入：虽然当前解析为
+     * "--"，但点按心率组件会经 requestRefresh 重新武装传感器，口径保持一致。
+     * 与 `WatchFeatureDetector` 的分桶是**相关但不同用途**的两份名单（detector
+     * 的 HEART_RATE_TAGS 是这里的手工子集），不做逐字相等断言。
+     */
+    val HEART_RATE_TAGS: Set<String> = setOf(
+        "shr", "heart", "heart_rate", "heart_rate_bpm", "shrp", "sthr",
+    ) + (1..9).map { "shr_$it" }
+
+    val STEP_TAGS: Set<String> = setOf("ssc", "steps", "step_count", "sscp", "stsc")
+
+    val COMPASS_TAGS: Set<String> = setOf(
+        "scr", "sct", "sctd", "scb", "scbb", "sctdb", "sctdbb",
+    )
+
+    /** 陀螺/姿态标签。无陀螺设备的 pitch/roll 由加速度计合成，注册跟随此组。 */
+    val GYRO_TAGS: Set<String> = setOf("sgx", "sgy", "sgz")
+
+    /** 与 [usesLocationTags] 同一口径的通用判定：进花括号后逐个抓标识符。 */
+    private fun usesAnyTag(raw: String, tags: Set<String>): Boolean =
         BRACED_GROUP.findAll(raw).any { braced ->
             TAG_IDENTIFIER.findAll(braced.groupValues[1]).any { identifier ->
-                identifier.value.lowercase(Locale.ROOT) in LOCATION_TAGS
+                identifier.value.lowercase(Locale.ROOT) in tags
             }
         }
+
+    fun usesHeartRateTags(raw: String): Boolean = usesAnyTag(raw, HEART_RATE_TAGS)
+
+    fun usesStepTags(raw: String): Boolean = usesAnyTag(raw, STEP_TAGS)
+
+    fun usesCompassTags(raw: String): Boolean = usesAnyTag(raw, COMPASS_TAGS)
+
+    fun usesGyroTags(raw: String): Boolean = usesAnyTag(raw, GYRO_TAGS)
+
+    /** 一段表盘文本（watch.xml 全文、单个属性或 Lua 脚本）的传感器需求分类。 */
+    fun resolveSensorTagUsage(raw: String): WatchSensorTagUsage = WatchSensorTagUsage(
+        needsHeartRate = usesHeartRateTags(raw),
+        needsSteps = usesStepTags(raw),
+        needsCompass = usesCompassTags(raw),
+        needsGyro = usesGyroTags(raw),
+    )
 
     fun resolve(
         tag: String,

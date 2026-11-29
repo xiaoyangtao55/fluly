@@ -1323,6 +1323,9 @@ class WatchmakerWatchFaceView @JvmOverloads constructor(
                 // 上一张表盘循环到第 7 档，不该让下一张也从第 7 档开始。
                 restoreWatchColorSwitchSelection(replacement)
                 requestLocationPermissionIfFaceNeedsIt(replacement)
+                // 表盘就绪后告诉数据提供方这张脸真正用到哪几路传感器；JB 表盘、
+                // 编辑器预览走不到这里，provider 保持全量注册。
+                dataProvider.onFaceSensorTagUsage(replacement.sensorTagUsage)
                 loadedDescriptorKey = descriptor.stableKey
                 loadedRefreshToken = refreshToken
                 completeLiveTransformHandoffIfReady(descriptor.stableKey, refreshToken)
@@ -5197,6 +5200,12 @@ class WatchmakerWatchFaceView @JvmOverloads constructor(
             // T-14：这张表盘有没有用到 {alat} 一族。位置权限只在真用得上的时候申请，
             // 顺手把它算在导入期 —— 每帧扫一遍 66 个图层的属性显然不行。
             usesLocationTags = expressionSources.any(WatchmakerTagResolver::usesLocationTags),
+            // 同一口径的传感器需求：心率/计步/罗盘/陀螺标签在哪段属性或 Lua 里出现，
+            // 数据提供方就只注册哪几路传感器（prepare 完成时推送，见 onFaceSensorTagUsage）。
+            // `gyro=` 视差属性不经标签，单独并入 —— 漏了它视差层会被冻结。
+            sensorTagUsage = expressionSources.fold(WatchSensorTagUsage.ALL_UNNEEDED) { acc, source ->
+                acc.merge(WatchmakerTagResolver.resolveSensorTagUsage(source))
+            }.withGyroParallax(hasGyroParallax),
         )
     }
 
@@ -6883,6 +6892,15 @@ class WatchmakerWatchFaceView @JvmOverloads constructor(
          * 表盘天气」里，从没点过那一项的用户，坐标 tag 就永远没有数据源。
          */
         val usesLocationTags: Boolean = false,
+        /**
+         * 这张表盘的属性/Lua 里出现过哪几类传感器标签（{shr}/{ssc}/{sct}/{sgx} 族）。
+         *
+         * 导入期算一次，prepare 完成时经 [WatchDataProvider.onFaceSensorTagUsage]
+         * 推给数据提供方，据此跳过没人听的传感器 —— 全量注册曾让五路传感器以
+         * SENSOR_DELAY_NORMAL 全打主线程（真机剖析交互期 CPU 的最大单项）。
+         * 默认 ALL_UNNEEDED 与任何构造点漏传时等价于「不限制」，失败安全。
+         */
+        val sensorTagUsage: WatchSensorTagUsage = WatchSensorTagUsage.ALL_UNNEEDED,
     ) {
         /** Immutable per-layer values used by every visible frame. */
         val normalizedLayerTypes: List<String> = definition.layers.map { layer ->

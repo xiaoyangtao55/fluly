@@ -418,10 +418,19 @@ private data class LegacyBackdropSource(
     val generatedMaterialStyle: Boolean,
 )
 
+/**
+ * 背衬三联帧缓存的字节预算（KiB）。
+ *
+ * 真机（2.75GB 手表、2.4.0 release）native heap 归因实测：位图像素物理上住在
+ * malloc 堆里，本缓存与 JB 侧两级位图缓存（8 MB + 6 MB）独立叠加；且 cacheKey
+ * 含 PixelCopy generation，15s 空闲刷新每轮都会新增条目，缓存必然涨满预算。
+ * 8 MiB（466² 下约 3 组三联帧）足够覆盖「覆层关闭瞬间回退到上一代帧」的热路径，
+ * 更早的代次由 [LegacyBackdropFrameCache.lastSuccessfulFor] 兜底。
+ */
+internal const val LEGACY_BACKDROP_CACHE_MAX_KIB = 8 * 1024
+
 private object LegacyBackdropFrameCache {
-    // Wear 表盘通常只有 360-480px；24 MiB 足够缓存数个三联帧，同时不会让
-    // 老设备因为选择过几个表盘就长期背负整张原图。
-    private const val MAX_CACHE_KIB = 24 * 1024
+    private const val MAX_CACHE_KIB = LEGACY_BACKDROP_CACHE_MAX_KIB
     private val cache = object : LruCache<String, LegacyWatchFaceBackdropFrames>(MAX_CACHE_KIB) {
         override fun sizeOf(key: String, value: LegacyWatchFaceBackdropFrames): Int =
             (value.allocationBytes / 1024).coerceAtLeast(1)
