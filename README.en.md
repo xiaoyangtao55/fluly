@@ -2,44 +2,56 @@
 
 **An Android launcher (HOME app) for smartwatches**, written in Kotlin with Jetpack Compose.
 
-A watch home screen that aims to be usable every day: watch faces, app drawer, Smart Stack,
-notification center and control center live in one process, so gestures and transitions stay
-continuous instead of bouncing between separate apps.
+A watch home screen that aims to be usable every day: watch faces, app drawer, Smart Stack and
+notification center live in one process, so gestures and transitions stay continuous instead of
+bouncing between separate apps.
+
+The repository also contains a second app, **Fluly Studio**, hosting the watch face creation
+editor and an experimental AI agent; store browsing and installation live in the HOME app itself.
+The control center has been removed; the music card stays on Smart Stack.
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 [![CI](https://github.com/xiaoyangtao55/fluly/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaoyangtao55/fluly/actions/workflows/ci.yml)
 ![minSdk 27](https://img.shields.io/badge/minSdk-27-informational)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7F52FF?logo=kotlin&logoColor=white)
 
 Current version `2.4.0 (31)`. Beta: usable, still being polished.
 
 中文文档见 [README.md](README.md)。
 
-## Two editions
+## Two apps
 
-| | Standard | CYTJ OS custom |
+| | Fluly (HOME) | Fluly Studio |
 |---|---|---|
-| Branch | `main` | [`cytj-os`](https://github.com/xiaoyangtao55/fluly/tree/cytj-os) |
-| Package | `com.fluly.launcher` | `com.dw.launcher` (both can be installed side by side) |
-| Target | Generic, adapts to vendor watch ROMs | Tuned for CYTJ OS devices |
+| Package | `com.fluly.launcher` | `com.fluly.studio` |
+| Role | Launcher, watch faces, notifications, store | Watch face editor, AI agent |
+| Modules | `:app` (+ shared libraries) | `:studio` (+ `:agent`, `:watchface-editor`) |
 
-Both are developed in the open in this repository. The custom edition merges from `main`
-periodically but its releases are not kept in lockstep.
+The two apps install separately; HOME's settings can open Studio. Faces created in Studio are
+imported through HOME's "import watch face" flow for now — a cross-app install contract is
+planned for a later version.
 
 ## Features
 
 - **Watch face home** — built-in digital clock face, image and video faces with
   automatic color extraction, plus scanning and switching of installed third-party faces.
+- **Lock screen face** — keep showing the current face on the lock screen; on secure locks a
+  full-screen-intent notification pulls up the face activity (with retries against ROMs that
+  suppress the intent), on non-secure locks an overlay window is used; swipe up to dismiss the
+  keyguard with the PIN prompt drawn over the face.
 - **Watch face runtimes (interoperability)** — `.watch` (WatchMaker-compatible) with Lua scripts
-  executed inside a Fluly-owned whitelist sandbox, JB watch faces, ClockSkin faces. XML and zip
-  parsing disables DTDs and external entities.
+  executed inside a Fluly-owned whitelist sandbox, and JB watch faces. XML and zip parsing
+  disables DTDs and external entities. Static layers are baked and bucketed by tag to reduce
+  frame drops on complex faces.
 - **App drawer** — honeycomb and list layouts, ADW icon pack support, fisheye and "time warp"
   animations, palette derived from the current watch face.
 - **Smart Stack** — quick app slots, aggregated notification previews, battery and step count.
-- **Notification center / control center** — grouped notifications, swipe to dismiss, rubber-band
-  pull gestures.
-- **Settings** — hidden apps, performance toggles, appearance, backup and restore, watch face
-  editor, and a watch face marketplace client that can point at your own server.
-- **Experimental** — watch face AI agent with local tool calling and a user-supplied API key.
+- **Notification center** — grouped notifications, swipe to dismiss, rubber-band pull gestures.
+- **Fluly Studio** — watch face creation editor (layer editing, video import with FFmpeg
+  transcoding, publishing to the marketplace) and an experimental AI agent with local tool
+  calling, a user-supplied API key and a PRoot-based workspace.
+- **Settings** — hidden apps, performance toggles, appearance, backup and restore, and a watch
+  face marketplace client that can point at your own server.
 
 ## Requirements
 
@@ -55,11 +67,13 @@ periodically but its releases are not kept in lockstep.
 1. Download the APK from [Releases](https://github.com/xiaoyangtao55/fluly/releases).
 2. `adb install -r Fluly-release.apk`, or open it from a file manager on the watch.
 3. Set Fluly as the default home app when the system asks.
+4. Grant notification access for the notification center, accessibility for double-tap screen-off.
+5. Install Fluly Studio separately for face creation and the AI agent; HOME prompts when needed.
 
 Verify the signature before installing:
 
 ```
-certificate SHA-256: 62bd781c365503b33b12b59b7874e6b4f919d41231ac5715e0b6e851fb2d82a6
+certificate SHA-256: 433d77cec5b2b5ad107da347f469b48b2d46560ee48faf91ed84b2eb16d59e3b
 ```
 
 ```bash
@@ -73,17 +87,20 @@ Fluly ships no in-app updater, so builds with a different fingerprint are not of
 A launcher asks for more than a normal app. Each permission below is tied to a concrete feature;
 the full table (with when it is requested) is in the [Chinese README](README.md#权限说明).
 
-Highlights: package enumeration for the app drawer, notification listener for the notification
-center, an accessibility service used **only** for double-tap screen-off and the power menu
-(`canRetrieveWindowContent="false"`), and device admin for `force-lock`.
-Everything stays on the device. See [SECURITY.md](SECURITY.md).
+Highlights: package enumeration for the app drawer, watch face status tags (Wi-Fi signal,
+Bluetooth state), the notification listener for the notification center, the lock screen face
+notifications and full-screen intent, an accessibility service used **only** for double-tap
+screen-off and the power menu (`canRetrieveWindowContent="false"`), and device admin for
+`force-lock`. Everything stays on the device. See [SECURITY.md](SECURITY.md).
 
 ## Build from source
 
 ```bash
 ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
-./gradlew :app:assembleRelease --no-daemon --console=plain   # unsigned without signing config
-./gradlew installDebug
+# shared libraries and Studio
+./gradlew :ui-kit:testDebugUnitTest :watchface-core:testDebugUnitTest :watchface-runtime:testDebugUnitTest :watchface-editor:testDebugUnitTest :watchface-store-client:testDebugUnitTest :watchface-store:testDebugUnitTest :agent:testDebugUnitTest :studio:testDebugUnitTest --no-daemon --console=plain
+./gradlew :app:assembleRelease :studio:assembleRelease --no-daemon --console=plain  # unsigned without signing config (Studio has no release signing yet)
+./gradlew :app:installDebug :studio:installDebug
 ```
 
 Release signing is read from `keystore.properties` (local, never committed) or the
@@ -99,17 +116,24 @@ Point the marketplace client at your own server without touching source:
 ## Layout
 
 ```text
-app/src/main/kotlin/        app code (package com.fluly.launcher)
-  ui/home, ui/drawer,       UI layers
-  ui/smartstack, ui/notification, ui/controlcenter
-  service/                  notification listener, accessibility, device admin
-  watchface/agent           experimental AI agent
-  watchface/store           marketplace client
-app/src/main/java/com/fluly/launcher/watchface/   watch face runtimes
-app/src/main/jniLibs/       PRoot binaries (see third_party/proot)
-app/src/test/               JVM + Robolectric tests (250+ files)
-docs/                       design documents and validation records
+:app                     HOME launcher (com.fluly.launcher)
+  ui/                    home, drawer, smartstack, notification, settings
+  lockscreen/            lock screen face (overlay, FSI, screen-off trigger)
+  service/               notification listener, accessibility, device admin
+  watchface/             face selection, built-in faces, store host
+:studio                  Fluly Studio creation app
+:ui-kit                  shared themes, controls, motion, round-screen geometry
+:watchface-core          face models, expression classification, pure algorithms
+:watchface-runtime       WatchMaker / JB parsing, Lua sandbox, rendering
+:watchface-editor        face creation editor (FFmpeg transcoding included)
+:watchface-store-client  store API, credentials, install transactions
+:watchface-store         store browse / install / upload UI hosted by HOME
+:agent                   agent conversations, providers, workspace tools
 ```
+
+Each module keeps its JVM tests under `src/test` — about 270 test files in total. PRoot binaries
+ship inside `studio/src/main/jniLibs/` (see `third_party/proot`); design documents and validation
+records live in `docs/`.
 
 ## Contributing
 
@@ -126,6 +150,9 @@ face format semantics, or anything that adds permissions.
 - The default marketplace endpoint points at a community service maintained by the author.
 - Third-party watch face support is an interoperability implementation and does not cover every
   feature of every vendor format.
+- The editor and AI agent live in Fluly Studio, which is a separate install; the agent workspace
+  needs `arm64-v8a` and downloads a ~30 MB Ubuntu Base image on first use.
+- Faces created in Studio are imported through HOME's "import watch face" flow for now.
 - Round and square layouts need real-device tuning; reports are welcome.
 
 ## Security
@@ -135,9 +162,14 @@ Report vulnerabilities through
 
 ## License
 
-[GPL-3.0](LICENSE). Any distributed modified APK — including the CYTJ OS custom edition — must ship
+[GPL-3.0](LICENSE). Any distributed modified APK must ship
 the complete corresponding source.
 
 Bundled third-party components (PRoot, FFmpegKit, and others) keep their own licenses — see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Fluly is not affiliated with WatchMaker, JB, or
 any other watch face platform; their names and trademarks belong to their owners.
+
+## Acknowledgements
+
+Fluly grew out of the upstream project [Flue-next](https://github.com/xumidcm/Flue-next);
+thanks to its author and contributors.

@@ -5,7 +5,9 @@
 目标是把手表主屏做成能真正日常使用的桌面：表盘、应用抽屉、副一屏、通知中心都在
 同一个进程里，手势和转场连续，而不是在几个 App 之间来回跳。
 
-本地修改版已移除控制中心及表盘下拉入口；音乐卡片保留在副一屏，相关开关位于「负一屏设置」。
+仓库里还有第二个应用 **Fluly Studio**，承载表盘创作编辑器与实验性 AI Agent；
+商店浏览与安装由 HOME 自己承载。控制中心已移除，音乐卡片保留在副一屏，
+相关开关位于「负一屏设置」。
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 [![CI](https://github.com/xiaoyangtao55/fluly/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaoyangtao55/fluly/actions/workflows/ci.yml)
@@ -14,16 +16,16 @@
 
 当前版本 `2.4.0 (31)`，仍是 beta，功能可用但细节还在打磨。
 
-## 两个版本
+## 两个应用
 
-| | 标准版 | CYTJ OS 定制版 |
+| | Fluly（HOME） | Fluly Studio |
 |---|---|---|
-| 分支 | `main` | [`cytj-os`](https://github.com/xiaoyangtao55/fluly/tree/cytj-os) |
-| 定位 | 通用版本，适配各家手表 ROM | 面向 CYTJ OS 的定制构建 |
-| 包名 | `com.fluly.launcher` | `com.dw.launcher`（两个版本可以并存安装） |
-| 差异 | 基线 | 桌面布局、动效与默认配置按 CYTJ OS 调整 |
+| 包名 | `com.fluly.launcher` | `com.fluly.studio` |
+| 职责 | 桌面、表盘、通知中心、商店 | 表盘创作编辑器、AI Agent |
+| 模块 | `:app`（+ 共享库） | `:studio`（+ `:agent`、`:watchface-editor`） |
 
-两个版本都在这个仓库里公开开发。定制版会定期从 `main` 合并，但不保证与标准版同步发布。
+两个应用分开安装，HOME 的设置里可以打开 Studio。创作的 `.watch` 目前经 HOME 的
+「导入表盘」装进来，跨 App 的安装契约等后续版本落地。
 
 ## 功能
 
@@ -33,9 +35,15 @@
 - 图片表盘与视频表盘，支持从首帧自动取色，也可用 RGB 滑块手动配色
 - 扫描并切换设备上已安装的第三方表盘
 
+### 锁屏表盘
+- 熄屏后在锁屏上继续显示当前表盘，设置里一键开关
+- 安全锁屏下由全屏通知（FSI）拉起表盘页，带重试防 ROM 降级不拉起；
+  无安全锁屏时走悬浮窗路径
+- 上滑解锁，PIN 认证直接盖在表盘上
+
 ### 表盘运行时（互操作实现）
 - `.watch` 格式（WatchMaker 兼容）：Lua 脚本在 Fluly 自己的白名单沙箱里执行
-- JB 表盘、ClockSkin 表盘的解析与渲染
+- JB 表盘的解析与渲染
 - XML / zip 解析走安全配置（禁用 DTD 与外部实体）
 - 静态图层烘焙 + tag 分桶，降低复杂表盘的掉帧
 
@@ -52,11 +60,15 @@
 - 通知监听、按应用聚合、分组展开折叠
 - 单条 / 整组滑动删除，顶部橡皮筋与下拉返回
 
+### Fluly Studio
+- 表盘创作编辑器：图层编辑、视频导入（FFmpeg 转码）、发布到表盘市场
+- 实验性 AI Agent：自带 API Key，本地工具调用，工作区基于 PRoot
+- Agent 与编辑器共用一套设置页
+
 ### 设置与其他
 - 隐藏应用、性能选项、外观与动画、备份恢复
 - 崩溃保护页、从最近任务隐藏
-- 表盘编辑器与表盘市场客户端（可指向自建服务）
-- 实验性：表盘 AI Agent（自带 API Key，本地工具调用）
+- 表盘市场客户端，默认地址可用 Gradle 属性覆盖
 
 ## 支持情况
 
@@ -72,21 +84,22 @@
 1. 从 [Releases](https://github.com/xiaoyangtao55/fluly/releases) 下载对应版本的 APK；
 2. `adb install -r Fluly-release.apk`，或在手表上用文件管理器点开安装；
 3. 按系统提示把 Fluly 设为默认桌面（设置 → 应用 → 默认应用 → 主屏幕）；
-4. 需要通知中心就授予通知使用权，需要双击息屏就授予无障碍权限。
+4. 需要通知中心就授予通知使用权，需要双击息屏就授予无障碍权限；
+5. 表盘创作与 AI Agent 另装 Fluly Studio，HOME 会在需要时提示。
 
 ### 官方签名指纹
 
 Fluly 没有内置更新器，安装包从 Releases 手动更新，所以请核对签名后再安装：
 
 ```
-证书 SHA-256: 62bd781c365503b33b12b59b7874e6b4f919d41231ac5715e0b6e851fb2d82a6
+证书 SHA-256: 433d77cec5b2b5ad107da347f469b48b2d46560ee48faf91ed84b2eb16d59e3b
 ```
 
 ```powershell
 apksigner verify --print-certs Fluly-release.apk
 ```
 
-指纹不一致的包不是官方构建。
+指纹不一致的包不是官方构建。换发证书前发布的旧版安装包与现证书不兼容，无法直接覆盖升级，需先卸载重装（会清除应用内数据）。
 
 ## 权限说明
 
@@ -95,8 +108,9 @@ Fluly 是桌面启动器，权限比普通应用多。每一项的用途和申�
 | 权限 | 用途 | 何时生效 |
 |---|---|---|
 | `QUERY_ALL_PACKAGES` | 枚举可启动应用，HOME 应用的核心职责 | 安装即生效 |
-| `INTERNET`、`ACCESS_NETWORK_STATE` | 表盘市场、天气、AI Agent | 安装即生效 |
-| `BLUETOOTH_CONNECT`、`ACCESS_WIFI_STATE`、`CHANGE_WIFI_STATE` | 控制中心的状态显示与开关 | 用户点击时申请 |
+| `INTERNET`、`ACCESS_NETWORK_STATE` | 表盘市场、天气 | 安装即生效 |
+| `ACCESS_WIFI_STATE`、`CHANGE_WIFI_STATE`、`BLUETOOTH_CONNECT` | 表盘状态标签（Wi-Fi 信号、蓝牙开关） | 表盘用到时生效 |
+| `POST_NOTIFICATIONS`、`USE_FULL_SCREEN_INTENT`、`FOREGROUND_SERVICE(_SPECIAL_USE)`、`SYSTEM_ALERT_WINDOW` | 锁屏表盘的通知、全屏拉起与后台前台服务 | 开启锁屏表盘时生效 |
 | `BIND_NOTIFICATION_LISTENER_SERVICE` | 通知中心读取通知（仅本地处理） | 用户在系统设置手动授权 |
 | `BIND_ACCESSIBILITY_SERVICE` | 双击息屏与电源菜单（`canRetrieveWindowContent=false`，读不到屏幕内容） | 用户在系统设置手动授权 |
 | `BIND_DEVICE_ADMIN` | 锁屏（`force-lock`） | 用户手动激活 |
@@ -111,14 +125,17 @@ Fluly 是桌面启动器，权限比普通应用多。每一项的用途和申�
 ## 从源码构建
 
 ```powershell
-# 测试（提交前必须通过）
+# HOME 测试（提交前必须通过）
 .\gradlew.bat :app:testDebugUnitTest --no-daemon --console=plain
 
-# Debug 安装到已连接的手表
-.\gradlew.bat installDebug
+# 共享库与 Studio 测试
+.\gradlew.bat :ui-kit:testDebugUnitTest :watchface-core:testDebugUnitTest :watchface-runtime:testDebugUnitTest :watchface-editor:testDebugUnitTest :watchface-store-client:testDebugUnitTest :watchface-store:testDebugUnitTest :agent:testDebugUnitTest :studio:testDebugUnitTest --no-daemon --console=plain
 
-# Release（未配置签名时产出 app-release-unsigned.apk，属正常）
-.\gradlew.bat :app:assembleRelease --no-daemon --console=plain
+# Debug 安装到已连接的手表
+.\gradlew.bat :app:installDebug :studio:installDebug --no-daemon --console=plain
+
+# Release（未配置签名时产出 app-release-unsigned.apk，属正常；Studio 暂未配置发布签名）
+.\gradlew.bat :app:assembleRelease :studio:assembleRelease --no-daemon --console=plain
 ```
 
 签名通过根目录的 `keystore.properties`（本地文件，不入库）或环境变量提供：
@@ -132,13 +149,6 @@ FLULY_SIGNING_KEY_PASSWORD
 
 也可以用 Gradle 属性 `-PFLULY_SIGNING_STORE_FILE=...` 传。四个值齐全才会启用 release 签名。
 
-### 构建 CYTJ OS 定制版
-
-```powershell
-git switch cytj-os
-.\gradlew.bat :app:assembleRelease --no-daemon --console=plain
-```
-
 ### 指向自己的表盘市场
 
 默认市场地址可以被 Gradle 属性覆盖，不需要改代码：
@@ -149,27 +159,36 @@ git switch cytj-os
 
 ## 项目结构
 
+Gradle 根项目是九个模块：
+
 ```text
-app/src/main/kotlin/                  主代码（包名 com.fluly.launcher）
-  LauncherActivity.kt                 桌面入口（HOME）
-  SettingsActivity.kt                 设置入口
-  viewmodel/LauncherViewModel.kt      桌面状态与配置中心
-  ui/home, ui/drawer, ui/smartstack,  各层界面
-  ui/notification, ui/controlcenter,
-  ui/settings, ui/anim, ui/theme
-  service/                            通知监听、无障碍、设备管理
-  watchface/agent/                    实验性 AI Agent（工具宿主、Lua/XML 检查、工作区）
-  watchface/store/                    表盘市场客户端
-  watchface/editor/                   表盘编辑器
-app/src/main/java/com/fluly/launcher/  watchface/ 下的表盘运行时
-  watchface/standard/                 .watch 解析、渲染、Lua 沙箱
-  watchface/jbwatch/                  JB 表盘
-  watchface/clockskin/                ClockSkin 表盘
-app/src/main/jniLibs/                 PRoot 二进制（见 third_party/proot）
-app/src/test/                         JVM + Robolectric 测试（250+ 用例文件）
-docs/                                 设计文档与验证记录
-tools/watchface-agent-web/            表盘 Agent 的浏览器侧辅助工具
+:app                    HOME 启动器（com.fluly.launcher）
+  LauncherActivity      桌面入口；SettingsActivity 设置入口
+  ui/                   home、drawer、smartstack、notification、settings 各层界面
+  lockscreen/           锁屏表盘（悬浮窗、FSI 拉起、熄屏触发）
+  service/              通知监听、无障碍、设备管理
+  watchface/            表盘选择、内置表盘、商店宿主
+:studio                 Fluly Studio 创作应用（编辑器与 Agent 的宿主）
+:ui-kit                 共享主题、控件、动效、圆屏几何与遮罩
+:watchface-core         表盘模型、表达式分类、canvas 几何与纯算法
+:watchface-runtime      WatchMaker / JB 解析、Lua 沙箱、渲染、归档安装
+:watchface-editor       表盘创作编辑器（经 WatchEditorHost 接入，含 FFmpeg 转码）
+:watchface-store-client 商店 API、凭据、元数据、目录与安装事务
+:watchface-store        商店浏览 / 安装 / 上传 UI（HOME 经 WatchStoreHost 承载）
+:agent                  Agent 会话、Provider、工作区工具与本地运行时
 ```
+
+其他目录：
+
+```text
+app/src/test/                     HOME 的 JVM + Robolectric 测试
+studio/src/main/jniLibs/          PRoot 二进制（见 third_party/proot）
+docs/                             设计文档与验证记录
+tools/watchface-agent-web/        表盘 Agent 的浏览器侧辅助工具
+third_party/proot/                PRoot 源码与构建脚本
+```
+
+各模块的 JVM 测试都在自己的 `src/test` 下，合计约 270 个测试文件。
 
 ## 开发
 
@@ -198,7 +217,9 @@ tools/watchface-agent-web/            表盘 Agent 的浏览器侧辅助工具
 - 天气数据走的是小米未公开接口，随时可能失效；定位请求失败时会回落到手动城市搜索
 - 默认表盘市场指向作者维护的社区服务，可用上面的 Gradle 属性改掉
 - 第三方表盘为格式互操作实现，不保证覆盖全部特性；不同厂商 ROM 的表现也有差异
-- AI Agent 工作区需要 `arm64-v8a` 且首次使用要下载约 30MB 的 Ubuntu Base 镜像
+- 编辑器与 AI Agent 在 Fluly Studio 里，需要单独安装；Agent 工作区要求 `arm64-v8a`
+  且首次使用要下载约 30MB 的 Ubuntu Base 镜像
+- HOME 与 Studio 是两个应用，Studio 创作的表盘目前要经 HOME 的「导入表盘」装进来
 - 圆屏与方屏的布局差异只能靠真机校正，欢迎提交适配报告
 
 ## 反馈
@@ -208,8 +229,7 @@ tools/watchface-agent-web/            表盘 Agent 的浏览器侧辅助工具
 
 ## 许可证
 
-以 [GPL-3.0](LICENSE) 发布。任何分发的修改版 APK 都必须同时提供完整对应源码 ——
-包括 CYTJ OS 定制版。
+以 [GPL-3.0](LICENSE) 发布。任何分发的修改版 APK 都必须同时提供完整对应源码。
 
 随项目分发的第三方组件（PRoot、FFmpegKit 等）遵循各自许可证，详见
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
@@ -217,6 +237,8 @@ tools/watchface-agent-web/            表盘 Agent 的浏览器侧辅助工具
 Fluly 不是 WatchMaker、JB 或其他表盘平台的官方产品，相关名称与商标归各自所有者。
 
 ## 致谢
+
+Fluly 由上游项目 [Flue-next](https://github.com/xumidcm/Flue-next) 发展而来，感谢上游作者与贡献者的工作。
 
 这个项目积累了不少手表桌面、表盘宿主、通知中心和快捷面板方向的实验成果。
 感谢所有提交过反馈、报告过问题的用户 —— `docs/validation/` 里能看到他们的贡献痕迹。
