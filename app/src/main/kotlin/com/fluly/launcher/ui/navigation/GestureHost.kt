@@ -1,13 +1,17 @@
 package com.fluly.launcher.ui.navigation
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.unit.dp
 import com.fluly.launcher.motion.LocalFlulyMotionProfile
 import com.fluly.launcher.ui.common.flulyOverlayOvershootPx
 import kotlin.math.abs
@@ -46,7 +50,7 @@ internal fun resolveAppListSettleOpen(
  *
  * 覆层打开侧是全程跟手的：手指一动就通过 [onOverlayDrag] 逐帧上报归一化
  * 进度（0..1），抬手经 [onOverlayRelease] 上报终点进度与投影速度，由宿主
- * 决定开/关并带初速度收尾。以前的「80px 裸阈值 → 切状态 → 播固定 tween」
+ * 决定开/关并带初速度收尾。以前的「固定像素阈值 → 切状态 → 播固定 tween」
  * 应用列表也使用独立的逐帧回调，但仍由它自己的转场机负责抬手收尾。
  */
 @Composable
@@ -81,7 +85,7 @@ fun GestureHost(
      * 所以这里只做「越过阈值触发一次」，触发后立刻消费位移，后续拖动不再重复派发。
      *
      * 传 null 表示下滑不绑定任何动作（设置里关掉时的形态），此时下滑会像以前一样
-     * 被 80px 兜底分支吞掉但不产生副作用。
+     * 被 switchLockPx 兜底分支吞掉但不产生副作用。
      */
     onPullDownShade: (() -> Unit)? = null,
     onBackdropCaptureRequested: (() -> Unit)? = null,
@@ -117,12 +121,20 @@ fun GestureHost(
     }
     // 覆层已经打开时，这一次拖拽是「往回收」：进度基准是 1，手指反向移动
     // 让它递减到 0，抬手仍由 onOverlayRelease 带初速度收尾。
-    // 小组件页被编辑手势锁住时不认领，把关闭交还给下面的 80px 兜底分支。
+    // 小组件页被编辑手势锁住时不认领，把关闭交还给下面的 switchLockPx 兜底分支。
     val closingOverlay: OverlayGestureTarget? = when (screenState) {
         ScreenState.Stack -> OverlayGestureTarget.Stack
             .takeIf { !stackDismissHandledByContent }
         ScreenState.Widgets -> OverlayGestureTarget.Widgets.takeIf { !widgetsBackGestureLocked }
         else -> null
+    }
+    // 覆层被认领时给一次轻震。系统在越过手势阈值时会给，但这条路是自绘的，
+    // 没有系统代劳；表盘上"手指划过去有没有被接管"全靠这一下。
+    val hapticView = LocalView.current
+    val overlayClaimHaptic = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
+    } else {
+        HapticFeedbackConstants.CLOCK_TICK
     }
     Box(
         modifier = modifier
@@ -160,7 +172,13 @@ fun GestureHost(
                 val widthPx = size.width.coerceAtLeast(1).toFloat()
                 val heightPx = size.height.coerceAtLeast(1).toFloat()
                 // 轴向判定门槛：只用来确定方向，不再是「动画开始」的门槛。
-                val axisLockPx = 18f
+                // 走平台的 touchSlop —— 它会随 density 以及用户调过的"触摸灵敏度"缩放。
+                // 原来写死 18px：dpi 240 上是 12dp，dpi 320 上只有 9dp，同一份 APK
+                // 装到不同表上"开始认领手势"的距离差一截。
+                val axisLockPx = viewConfiguration.touchSlop
+                // 兜底切状态的位移门槛（onOverlayDrag / onAppListDrag 为空时才走）。
+                // 原来写死 80px，在 320px 宽的屏上是屏宽 1/4，在 454px 上只剩 1/6。
+                val switchLockPx = 48.dp.toPx()
 
                 fun overlayProgress(target: OverlayGestureTarget): Float {
                     val delta = when (target) {
@@ -265,7 +283,7 @@ fun GestureHost(
                         }
 
                         // 覆层已打开、手指继续**往外**拉：以前这里没有任何 case ——
-                        // 横向进度被 coerceIn(0,1) 夹死，走到下面 80px 兜底时又只有
+                        // 横向进度被 coerceIn(0,1) 夹死，走到下面兜底分支时又只有
                         // 「往回收」那一个方向，于是 consumed 被置为真而什么都不做，
                         // 手势整条死掉（老师报的「到边界硬停」）。
                         val outwardClaimed = closingOverlay != null &&
@@ -308,6 +326,7 @@ fun GestureHost(
                             }
                             if (candidate != null && onOverlayDrag != null) {
                                 overlayTarget = candidate
+                                hapticView.performHapticFeedback(overlayClaimHaptic)
                                 consumed = true
                                 onOverlayDrag.invoke(candidate, overlayProgress(candidate))
                                 change.consume()
@@ -315,26 +334,26 @@ fun GestureHost(
                             }
                         }
 
-                        if (!consumed && (abs(totalDx) > 80 || abs(totalDy) > 80)) {
+                        if (!consumed && (abs(totalDx) > switchLockPx || abs(totalDy) > switchLockPx)) {
                             consumed = true
                             val isVertical = abs(totalDy) > abs(totalDx)
                             val isHorizontal = !isVertical
 
                             when (screenState) {
                                 ScreenState.Face -> {
-                                    if (isVertical && totalDy < -80) {
+                                    if (isVertical && totalDy < -switchLockPx) {
                                         onStateChange(ScreenState.Apps)
                                         change.consume()
-                                    } else if (isVertical && totalDy > 80 && onPullDownShade != null) {
+                                    } else if (isVertical && totalDy > switchLockPx && onPullDownShade != null) {
                                         // 系统面板没法跟手，只能一次性触发；consumed
                                         // 已置真，这次拖动不会再走到这里第二次。
                                         onPullDownShade.invoke()
                                         change.consume()
-                                    } else if (isHorizontal && totalDx > 80 && sideScreenEnabled) {
+                                    } else if (isHorizontal && totalDx > switchLockPx && sideScreenEnabled) {
                                         // 无跟手回调时的兜底：维持旧的阈值切换。
                                         onStateChange(ScreenState.Stack)
                                         change.consume()
-                                    } else if (isHorizontal && totalDx < -80 && showWidgetPage) {
+                                    } else if (isHorizontal && totalDx < -switchLockPx && showWidgetPage) {
                                         onStateChange(ScreenState.Widgets)
                                         change.consume()
                                     }
@@ -343,7 +362,7 @@ fun GestureHost(
                                 ScreenState.Notifications -> Unit
 
                                 ScreenState.Widgets -> {
-                                    if (!widgetsBackGestureLocked && isHorizontal && totalDx > 80) {
+                                    if (!widgetsBackGestureLocked && isHorizontal && totalDx > switchLockPx) {
                                         onStateChange(ScreenState.Face)
                                         change.consume()
                                     }
@@ -353,7 +372,7 @@ fun GestureHost(
                                 ScreenState.App -> Unit
                                 ScreenState.Settings -> Unit
                                 ScreenState.Stack -> {
-                                    if (isHorizontal && totalDx < -80) {
+                                    if (isHorizontal && totalDx < -switchLockPx) {
                                         onStateChange(ScreenState.Face)
                                         change.consume()
                                     }

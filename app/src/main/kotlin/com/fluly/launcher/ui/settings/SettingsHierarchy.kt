@@ -461,6 +461,16 @@ object SettingsHierarchy {
                 subtitleOnRes = R.string.settings_direct_launch_app_list_on,
                 subtitleOffRes = R.string.settings_direct_launch_app_list_off
             ),
+            // 默认关闭。HOME intent 的语义是"回 home"，launcher 已在 home 时打开应用列表
+            // 会与系统重试形成乒乓，所以这项要用户显式打开。
+            SettingsEntry.Toggle(
+                id = "home_intent_app_list",
+                title = "HOME 键打开应用列表",
+                prefKey = "home_intent_opens_app_list",
+                titleRes = R.string.settings_home_intent_app_list,
+                subtitleOnRes = R.string.settings_home_intent_app_list_on,
+                subtitleOffRes = R.string.settings_home_intent_app_list_off
+            ),
             // 手写版这里是裸 item，不和上面两个开关并卡；且只在启动图标开启时出现。
             SettingsEntry.Slider(
                 id = "splash_delay",

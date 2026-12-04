@@ -97,7 +97,8 @@
             android:clearTaskOnLaunch="true"
             android:taskAffinity=""
             android:screenOrientation="portrait"
-            android:configChanges="keyboard|keyboardHidden|navigation">
+            android:stateNotNeeded="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|uiMode|screenSize|screenLayout|smallestScreenSize|density|fontScale|layoutDirection">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

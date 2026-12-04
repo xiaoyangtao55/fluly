@@ -40,6 +40,10 @@ class FlulyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // 手势诊断日志必须最早装好：启动期的 home intent 与生命周期事件都要落进缓冲，
+        // 否则调试页里看到的永远是从第一次点击之后才开始的时间线。
+        com.fluly.launcher.diagnostics.GestureTrace.install(this)
+        com.fluly.launcher.diagnostics.GestureTrace.log("APP onCreate")
         com.fluly.launcher.watchface.store.ui.WatchStoreHostProvider.host =
             com.fluly.launcher.watchface.HomeWatchStoreHost(this)
         // 运行时模块不能反向依赖 HOME 的通知监听服务，媒体会话查询组件由这里注入。

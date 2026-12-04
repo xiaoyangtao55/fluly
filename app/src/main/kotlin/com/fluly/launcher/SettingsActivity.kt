@@ -473,6 +473,7 @@ private fun SettingsRootScreen(
     val splashIcon by vm.splashIcon.collectAsStateWithLifecycle()
     val splashDelay by vm.splashDelay.collectAsStateWithLifecycle()
     val directLaunchAppListEnabled by vm.directLaunchAppListEnabled.collectAsStateWithLifecycle()
+    val homeIntentOpensAppList by vm.homeIntentOpensAppList.collectAsStateWithLifecycle()
     val honeycombEdgeBlurRadius by vm.honeycombEdgeBlurRadius.collectAsStateWithLifecycle()
     val honeycombTopFade by vm.honeycombTopFade.collectAsStateWithLifecycle()
     val honeycombBottomFade by vm.honeycombBottomFade.collectAsStateWithLifecycle()
@@ -2152,6 +2153,7 @@ private fun SettingsRootScreen(
                         "edge_blur_toggle" -> edgeBlurEnabled
                         "splash_toggle" -> splashIcon
                         "direct_launch_app_list" -> directLaunchAppListEnabled
+                        "home_intent_app_list" -> homeIntentOpensAppList
                         else -> false
                     }
 
@@ -2161,6 +2163,7 @@ private fun SettingsRootScreen(
                             "edge_blur_toggle" -> vm.setEdgeBlurEnabled(checked)
                             "splash_toggle" -> vm.setSplashIcon(checked)
                             "direct_launch_app_list" -> vm.setDirectLaunchAppListEnabled(checked)
+                            "home_intent_app_list" -> vm.setHomeIntentOpensAppList(checked)
                         }
                     }
 

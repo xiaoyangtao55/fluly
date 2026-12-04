@@ -236,6 +236,9 @@
     <string name="settings_icon_shadow">Icon Shadow</string>
     <string name="settings_icon_shadow_sub">Reduce shadow drawing for app icons and drag previews</string>
     <string name="settings_direct_launch_app_list">Open Fluly to App List</string>
+    <string name="settings_home_intent_app_list">HOME Opens App List</string>
+    <string name="settings_home_intent_app_list_on">HOME key and bottom swipe both open the app list</string>
+    <string name="settings_home_intent_app_list_off">HOME only returns to the watch face</string>
     <string name="settings_direct_launch_app_list_on">Start in the app list and keep back navigation to the watch face</string>
     <string name="settings_direct_launch_app_list_off">Show the watch face first by default</string>
 

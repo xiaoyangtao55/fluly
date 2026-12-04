@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="cache" path="." />
+    <!-- 手势诊断日志落在 filesDir，导出时走同一个 FileProvider。 -->
+    <files-path name="files" path="." />
     <external-files-path name="external_files" path="." />
 </paths>

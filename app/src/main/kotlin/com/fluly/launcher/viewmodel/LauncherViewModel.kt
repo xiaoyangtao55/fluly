@@ -1,5 +1,7 @@
 package com.fluly.launcher.viewmodel
 
+import com.fluly.launcher.diagnostics.GestureTrace
+
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
@@ -128,6 +130,14 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "la
 private const val EXTERNAL_LAUNCH_BACKGROUND_TIMEOUT_MS = 1_500L
 private const val APP_ORDER_WRITE_DEBOUNCE_MS = 120L
 private const val EXTERNAL_RETURN_EVIDENCE_WAIT_MS = 300L
+
+/**
+ * 同一轮 HOME 重试的合并窗口。
+ *
+ * 实测相邻两次 HOME 的间隔在 260~670ms，取 1.5s 留足余量，又短于"用户反应过来再按一次"
+ * 的手速，所以既能吞掉系统重试，也不会把第二次真实按键算进同一轮。
+ */
+private const val HOME_INTENT_RETRY_WINDOW_MS = 1_500L
 private const val MAX_GENERIC_WATCH_ARCHIVE_BYTES = 500L * 1024L * 1024L
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -157,6 +167,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val KEY_SPLASH_ICON = booleanPreferencesKey("splash_icon")
         val KEY_SPLASH_DELAY = intPreferencesKey("splash_delay")
         val KEY_DIRECT_LAUNCH_APP_LIST = booleanPreferencesKey("direct_launch_app_list")
+
+        /**
+         * HOME 键（以及系统在 home 上收到上滑后下发的 HOME intent）是否打开应用列表。
+         *
+         * 默认关闭：这条 intent 的原始语义是"回到 home"，在 launcher 已经处于 home 时
+         * 开启它会与系统重试形成 Face→Apps→Face 的乒乓，表现为表盘缩一下又弹回。
+         */
+        val KEY_HOME_INTENT_OPENS_APP_LIST = booleanPreferencesKey("home_intent_opens_app_list")
         val KEY_APP_ORDER = stringPreferencesKey("app_order")
         val KEY_HONEYCOMB_COLS = intPreferencesKey("honeycomb_cols")
         val KEY_HONEYCOMB_TOP_BLUR = intPreferencesKey("honeycomb_top_blur")
@@ -472,6 +490,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _directLaunchAppListPreferenceLoaded = MutableStateFlow(false)
     val directLaunchAppListPreferenceLoaded: StateFlow<Boolean> =
         _directLaunchAppListPreferenceLoaded.asStateFlow()
+
+    private val _homeIntentOpensAppList = MutableStateFlow(false)
+    val homeIntentOpensAppList: StateFlow<Boolean> = _homeIntentOpensAppList.asStateFlow()
 
     private val _appOrder = MutableStateFlow<List<String>>(emptyList())
     val appOrder: StateFlow<List<String>> = _appOrder.asStateFlow()
@@ -967,6 +988,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
                 if (!_directLaunchAppListPreferenceLoaded.value) {
                     _directLaunchAppListPreferenceLoaded.value = true
+                }
+                val loadedHomeIntentOpensAppList = prefs[KEY_HOME_INTENT_OPENS_APP_LIST] ?: false
+                if (_homeIntentOpensAppList.value != loadedHomeIntentOpensAppList) {
+                    _homeIntentOpensAppList.value = loadedHomeIntentOpensAppList
                 }
 
                 val loadedOrder = prefs[KEY_APP_ORDER]
@@ -1669,6 +1694,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onLauncherHomeIntent() {
+        GestureTrace.log(
+            "HOME_INTENT tracker=${externalLaunchTracker.state::class.java.simpleName} screen=${_screenState.value}",
+        )
         if (externalLaunchTracker.state is ExternalLaunchState.Idle) {
             requestHomePress()
             return
@@ -1785,17 +1813,55 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun handleHomePress() {
-        when (_screenState.value) {
-            ScreenState.Face -> _screenState.value = ScreenState.Apps
-            ScreenState.Apps -> _screenState.value = ScreenState.Face
+        val from = _screenState.value
+        val now = android.os.SystemClock.elapsedRealtime()
+        val sinceLast = now - lastHomeIntentAtElapsed
+        lastHomeIntentAtElapsed = now
+        GestureTrace.log("HOME_PRESS handle from=$from map=${_homeIntentOpensAppList.value} dt=${sinceLast}ms")
+        when (from) {
+            // HOME 的原始语义是"回到 home"。launcher 已经在 home 上时默认 no-op ——
+            // 部分 ROM 在 launcher 已经是 top 时仍会反复下发 HOME（实测 260~670ms 一次），
+            // 这里若无条件切 Apps 就形成 Face→Apps→Face 乒乓，表现为表盘缩一下又弹回。
+            ScreenState.Face ->
+                if (_homeIntentOpensAppList.value && sinceLast > HOME_INTENT_RETRY_WINDOW_MS) {
+                    _screenState.value = ScreenState.Apps
+                } else if (_homeIntentOpensAppList.value) {
+                    GestureTrace.log("HOME_PRESS face retry swallowed dt=${sinceLast}ms")
+                }
+            ScreenState.Apps ->
+                // 同一轮重试不来回翻，否则用户看到的是"列表刚打开又被收回"。
+                if (sinceLast > HOME_INTENT_RETRY_WINDOW_MS) {
+                    _screenState.value = ScreenState.Face
+                } else {
+                    GestureTrace.log("HOME_PRESS apps retry swallowed dt=${sinceLast}ms")
+                }
             ScreenState.App -> {
                 cancelCurrentExternalLaunch(CancelReason.HomeBeforeDispatch)
             }
             else -> _screenState.value = ScreenState.Face
         }
+        GestureTrace.log("HOME_PRESS handle done to=${_screenState.value}")
     }
 
+    private var lastHomePressAtElapsed = 0L
+
+    /**
+     * 上一次 HOME intent 的时间。
+     *
+     * 系统在 home 上收到上滑后会连续下发 HOME，间隔实测 260~670ms；同一轮里这些重试
+     * 必须合并成一次手势，所以用一个宽于最大观测间隔的窗口来识别。
+     */
+    private var lastHomeIntentAtElapsed = 0L
+
     fun requestHomePress() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val dt = now - lastHomePressAtElapsed
+        if (dt < 250L) {
+            GestureTrace.log("HOME_PRESS debounced dt=${dt}ms")
+            return
+        }
+        lastHomePressAtElapsed = now
+        GestureTrace.log("HOME_PRESS request screen=${_screenState.value}")
         _homePressRequests.value = _homePressRequests.value + 1L
     }
 
@@ -1902,6 +1968,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _directLaunchAppListEnabled.value = enabled
         _directLaunchAppListPreferenceLoaded.value = true
         persist { store.edit { it[KEY_DIRECT_LAUNCH_APP_LIST] = enabled } }
+    }
+
+    fun setHomeIntentOpensAppList(enabled: Boolean) {
+        _homeIntentOpensAppList.value = enabled
+        persist { store.edit { it[KEY_HOME_INTENT_OPENS_APP_LIST] = enabled } }
     }
 
     fun setAppOrder(order: List<String>) {
@@ -3680,6 +3751,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _splashIcon.value = true
         _splashDelay.value = 500
         _directLaunchAppListEnabled.value = false
+        _homeIntentOpensAppList.value = false
         _honeycombCols.value = 3
         _legacyCircularIcons.value = true
         _honeycombTopBlur.value = 4

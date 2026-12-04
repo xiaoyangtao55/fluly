@@ -6,6 +6,7 @@ import com.fluly.launcher.lockscreen.LockScreenFaceTrigger
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -115,6 +116,10 @@ import com.fluly.launcher.ui.navigation.resolveOverlaySettleOpen
 import com.fluly.launcher.ui.navigation.resolveAppListSettleOpen
 import com.fluly.launcher.ui.anim.LayerAnimValues
 import com.fluly.launcher.ui.anim.LayerFrameSnapshot
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.fluly.launcher.diagnostics.GestureTrace
 import com.fluly.launcher.diagnostics.TransitionPerformance
 import com.fluly.launcher.ui.anim.lerpLayerAnimValues
 import com.fluly.launcher.ui.anim.flulyBackdropFill
@@ -237,6 +242,7 @@ class LauncherActivity : FlulyComponentActivity() {
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
         )
+        applyImmersiveSystemBars()
         onBackPressedDispatcher.addCallback(this) { vm.requestBackPress() }
         LockScreenFaceTrigger.ensureRegistered(applicationContext)
         setContent {
@@ -249,6 +255,35 @@ class LauncherActivity : FlulyComponentActivity() {
                     LauncherScreen(vm)
                 }
             }
+        }
+    }
+
+    /**
+     * 把状态栏与导航栏一起藏起来。
+     *
+     * 导航栏没有 manifest 开关，只能运行时 hide；`FLAG_FULLSCREEN` 只管状态栏。
+     * 透明 + 关掉对比度强制是配套的：只设 transparent 而不关 contrastEnforced，
+     * 系统会在浅色内容上自动盖一层半透明遮罩，看起来仍是一条浅灰带子。
+     *
+     * 代价（已知并接受）：手势导航下隐藏后，从底部边缘的**第一次**上滑只会把导航栏
+     * 临时唤出来，不改派发给应用；第二次才真正触发。这是因为
+     * BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE 的语义如此，应用层无法绕过。
+     */
+    @Suppress("DEPRECATION")
+    private fun applyImmersiveSystemBars() {
+        window.statusBarColor = AndroidColor.TRANSPARENT
+        window.navigationBarColor = AndroidColor.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.navigationBarDividerColor = AndroidColor.TRANSPARENT
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
         }
     }
 
@@ -269,6 +304,9 @@ class LauncherActivity : FlulyComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        GestureTrace.log(
+            "onNewIntent action=${intent.action} flags=0x${intent.flags.toString(16)} home=${intent.isLauncherHomeIntent()}",
+        )
         if (intent.isLauncherHomeIntent()) {
             vm.onLauncherHomeIntent()
         }
@@ -284,6 +322,9 @@ class LauncherActivity : FlulyComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        GestureTrace.log("LIFECYCLE resume screen=${vm.screenState.value} task=${taskId}")
+        // 从别的 Activity / task 回来时系统栏会被系统恢复，这里补一次。
+        applyImmersiveSystemBars()
         LockScreenFaceTrigger.onLauncherResumed()
         RecentsVisibility.apply(this)
         vm.setLauncherInteractive(true)
@@ -298,6 +339,7 @@ class LauncherActivity : FlulyComponentActivity() {
 
     override fun onPause() {
         val interactiveAtPause = isScreenInteractive()
+        GestureTrace.log("LIFECYCLE pause screen=${vm.screenState.value} interactive=$interactiveAtPause")
         Log.i("LockScreenWatchFace", "HOME pause interactive=$interactiveAtPause")
         LockScreenFaceTrigger.onLauncherPaused(interactiveAtPause)
         super.onPause()
@@ -310,6 +352,7 @@ class LauncherActivity : FlulyComponentActivity() {
     override fun onStop() {
         val interactiveAtStop = isScreenInteractive()
         Log.i("LockScreenWatchFace", "HOME stop interactive=$interactiveAtStop")
+        GestureTrace.log("LIFECYCLE stop screen=${vm.screenState.value}")
         LockScreenFaceTrigger.onLauncherStopped(interactiveAtStop)
         runCatching { widgetHostLifecycle.release(this) }
             .onFailure { error ->
@@ -317,6 +360,42 @@ class LauncherActivity : FlulyComponentActivity() {
             }
         vm.onLauncherStopped()
         super.onStop()
+    }
+
+    /**
+     * 只记 ACTION_DOWN。
+     *
+     * 底部手势条区域的事件由系统在派发前吃掉，根本到不了这里 —— 所以"日志里有没有 TOUCH down"
+     * 本身就是判断起手点是否落在系统手势区的直接证据，比事后猜 offset 可靠。
+     */
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            GestureTrace.log(
+                "TOUCH down x=${ev.x.toInt()} y=${ev.y.toInt()} h=${window.decorView.height}",
+            )
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    /**
+     * 只记录，不改行为。
+     *
+     * AOSP 里 KEYCODE_HOME 在 PhoneWindowManager.interceptKeyBeforeDispatching 就被拦掉了，
+     * 应用拿不到；但手表 ROM 常把侧键映射成 STEM_PRIMARY 之类的自定义键直发应用。
+     * 这条日志用来确认"实体键到底能不能到应用层" —— 能到的话，按键和手势就可以彻底分开。
+     */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        GestureTrace.log(
+            "KEY down code=$keyCode name=${android.view.KeyEvent.keyCodeToString(keyCode)} repeat=${event.repeatCount}",
+        )
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        GestureTrace.log("WINDOW focus=$hasFocus")
+        // 焦点回来是系统栏被重置最常见的时机（下拉通知、切 task、从锁屏回来）。
+        if (hasFocus) applyImmersiveSystemBars()
     }
 
     override fun onDestroy() {
@@ -1629,6 +1708,7 @@ fun LauncherScreen(vm: LauncherViewModel) {
         }
         LaunchedEffect(homePressRequests) {
             if (homePressRequests > 0L) {
+                GestureTrace.log("HOME_PRESS consume req=$homePressRequests screen=$screenState")
                 if (screenState == ScreenState.Notifications) {
                     closeNotificationsToOrigin()
                 } else {

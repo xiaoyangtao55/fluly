@@ -72,6 +72,7 @@ import com.fluly.launcher.OPEN_SOURCE_PROJECTS
 import com.fluly.launcher.R
 import com.fluly.launcher.diagnostics.DiagnosticsInformationSection
 import com.fluly.launcher.diagnostics.DiagnosticsSettingsSection
+import com.fluly.launcher.diagnostics.GestureTraceSection
 import com.fluly.launcher.layout.FLULY_LAYOUT_PROFILE_NAME_MAX_LENGTH
 import com.fluly.launcher.ui.common.MAX_OVERLAY_MASK_CORNER_RADIUS_DP
 import com.fluly.launcher.ui.common.isFlulyScreenRound
@@ -364,6 +365,7 @@ internal fun DebugPage(
                 )
             }
         }
+        item("debug_gesture_trace") { GestureTraceSection() }
         item("debug_performance") { DiagnosticsSettingsSection(vm) }
         item("debug_information") { DiagnosticsInformationSection(vm) }
     }
