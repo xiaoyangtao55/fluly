@@ -2457,10 +2457,11 @@ fun LauncherScreen(vm: LauncherViewModel) {
             ) {
                 when (val backend = activeAppListBackend) {
                     AppListBackend.NATIVE_LINEAR,
-                    AppListBackend.NATIVE_HONEYCOMB,
+                    AppListBackend.NATIVE_STAGGERED_GRID,
                     AppListBackend.NATIVE_DENSE_GRID,
                     AppListBackend.NATIVE_FLOW,
-                    AppListBackend.NATIVE_RING -> NativeListDrawerScreen(
+                    AppListBackend.NATIVE_RING,
+                    AppListBackend.NATIVE_HIVE -> NativeListDrawerScreen(
                         apps = apps,
                         blurEnabled = blurEnabled,
                         edgeBlurEnabled = edgeBlurEnabled,
@@ -2495,7 +2496,7 @@ fun LauncherScreen(vm: LauncherViewModel) {
                         fisheyeEnabled = appListFisheyeEnabled,
                         fisheyeRangeRows = appListFisheyeRangeRows,
                         fisheyeStrengthPercent = appListFisheyeStrengthPercent,
-                        honeycombTopFisheyeEnabled = materialHoneycombTopFisheyeEnabled,
+                        staggeredGridTopFisheyeEnabled = materialHoneycombTopFisheyeEnabled,
                         edgeSpacingCompressionEnabled = appListEdgeSpacingCompressionEnabled,
                         iconShadowEnabled = effectiveIconShadowEnabled,
                         themeColor = appListThemeColor,
@@ -2505,12 +2506,13 @@ fun LauncherScreen(vm: LauncherViewModel) {
                         entryStaggerEnabled = appListStaggerEnabled,
                         presentation = when (backend) {
                             AppListBackend.NATIVE_LINEAR -> NativeAppListPresentation.LINEAR
-                            AppListBackend.NATIVE_HONEYCOMB -> NativeAppListPresentation.HONEYCOMB
+                            AppListBackend.NATIVE_STAGGERED_GRID -> NativeAppListPresentation.STAGGERED_GRID
                             AppListBackend.NATIVE_DENSE_GRID -> NativeAppListPresentation.DENSE_GRID
                             AppListBackend.NATIVE_FLOW -> NativeAppListPresentation.FLOW
                             AppListBackend.NATIVE_RING -> NativeAppListPresentation.RING
+                            AppListBackend.NATIVE_HIVE -> NativeAppListPresentation.HIVE
                         },
-                        honeycombNarrowColumns = honeycombCols,
+                        staggeredGridNarrowColumns = honeycombCols,
                         flowCrescentBulgePercent = appListFlowCrescentBulgePercent,
                         flowCrescentToRight = appListFlowCrescentToRight,
                         flowShapeCurve = activeLayoutProfile.flowShapeCurve,

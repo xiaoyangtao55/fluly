@@ -78,13 +78,13 @@ private class NativeLinearLayoutManager(
 
 }
 
-object HoneycombNativeAppListLayoutStrategy : NativeAppListLayoutStrategy {
+object StaggeredGridNativeAppListLayoutStrategy : NativeAppListLayoutStrategy {
     override val semanticKey: Any = "honeycomb"
 
     override fun createLayoutManager(
         context: Context,
         configProvider: () -> NativeAppListConfig,
-    ): RecyclerView.LayoutManager = NativeHoneycombLayoutManager(configProvider)
+    ): RecyclerView.LayoutManager = NativeStaggeredGridLayoutManager(configProvider)
 }
 
 object DenseGridNativeAppListLayoutStrategy : NativeAppListLayoutStrategy {
@@ -112,4 +112,14 @@ object RingNativeAppListLayoutStrategy : NativeAppListLayoutStrategy {
         context: Context,
         configProvider: () -> NativeAppListConfig,
     ): RecyclerView.LayoutManager = NativeRingLayoutManager(configProvider)
+}
+
+/** 蜂窝（环形）：中心向外、二维平移的环状晶格。 */
+object HiveNativeAppListLayoutStrategy : NativeAppListLayoutStrategy {
+    override val semanticKey: Any = "hive"
+
+    override fun createLayoutManager(
+        context: Context,
+        configProvider: () -> NativeAppListConfig,
+    ): RecyclerView.LayoutManager = NativeHiveLayoutManager(configProvider)
 }

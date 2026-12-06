@@ -2473,7 +2473,7 @@ private fun SettingsRootScreen(
                     }
 
                     // 底色遮罩只对列表布局有意义。行仍然显示、只是置灰 ——
-                    // 藏起来的话，用户切到蜂窝模式就再也找不到这个开关了。
+                    // 藏起来的话，用户切到错位蜂窝模式就再也找不到这个开关了。
                     override fun isEnabled(entry: SettingsEntry): Boolean = when (entry.id) {
                         "app_list_row_border" -> layoutMode == LayoutMode.List
                         else -> true

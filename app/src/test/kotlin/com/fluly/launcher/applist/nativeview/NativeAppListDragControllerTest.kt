@@ -527,7 +527,7 @@ class NativeAppListDragControllerTest {
         val profiles = NativeDragPolicyProfiles(density = 1f)
         listOf(
             NativeAppListPresentation.LINEAR,
-            NativeAppListPresentation.HONEYCOMB,
+            NativeAppListPresentation.STAGGERED_GRID,
             NativeAppListPresentation.DENSE_GRID,
             NativeAppListPresentation.FLOW,
             NativeAppListPresentation.RING,

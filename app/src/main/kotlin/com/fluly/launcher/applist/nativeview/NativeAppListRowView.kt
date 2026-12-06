@@ -146,17 +146,17 @@ internal class NativeAppListRowView(
     }
 
     /**
-     * 图标本体的实际形状。蜂窝布局恒为圆形：格子只比圆图标略宽（见
+     * 图标本体的实际形状。错位蜂窝布局恒为圆形：格子只比圆图标略宽（见
      * pressOverlay 的同款规则），塞方角图标会顶到邻格，而且阴影轮廓也会
      * 在圆图标底下露出方角。MD3 / MIUIX 皮肤把 iconShape 设成
-     * ROUNDED_RECT 是给线性 / 密网格用的，蜂窝不跟。
+     * ROUNDED_RECT 是给线性 / 密网格用的，错位蜂窝不跟。
      */
     private fun effectiveIconShape(): NativeAppListIconShape =
         if (
-            config.presentation == NativeAppListPresentation.HONEYCOMB ||
+            config.presentation == NativeAppListPresentation.STAGGERED_GRID ||
             config.presentation == NativeAppListPresentation.FLOW ||
             // 星环的格子只比圆图标略宽（RING_ICON_CELL_FRACTION 那圈空隙就是全部余量），
-            // 与蜂窝同理：塞方角图标会顶到邻格。
+            // 与错位蜂窝同理：塞方角图标会顶到邻格。
             config.presentation == NativeAppListPresentation.RING
         ) {
             NativeAppListIconShape.CIRCLE
@@ -399,6 +399,12 @@ internal class NativeAppListRowView(
     }
 
     fun visualScaleForOverlay(): Float = visualScale
+
+    /**
+     * 图标实际绘制区。给按压覆盖层与测试读 —— 与 [visualScaleForOverlay] 同一类只读出口，
+     * 不提供任何写入路径。
+     */
+    fun iconBoundsForOverlay(): RectF = RectF(iconBounds)
 
     fun iconBlurRadiusForOverlay(): Float = iconBlurRadiusBucketPx.toFloat()
 
@@ -691,12 +697,14 @@ internal class NativeAppListRowView(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val desiredWidth = when (config.presentation) {
-            NativeAppListPresentation.HONEYCOMB ->
-                config.honeycombCellSizePx.toInt().coerceAtLeast(config.iconSizePx)
+            NativeAppListPresentation.STAGGERED_GRID ->
+                config.staggeredGridCellSizePx.toInt().coerceAtLeast(config.iconSizePx)
             NativeAppListPresentation.FLOW ->
                 config.flowCellSizePx.toInt().coerceAtLeast(config.iconSizePx)
             NativeAppListPresentation.RING ->
                 config.ringCellSizePx.toInt().coerceAtLeast(config.iconSizePx)
+            // 环状蜂窝的格子就是图标本身：格心间距由几何层的 pitch 给，View 不必再留白。
+            NativeAppListPresentation.HIVE -> config.iconSizePx
             NativeAppListPresentation.DENSE_GRID ->
                 config.denseGridMinimumItemWidthPx.roundToInt().coerceAtLeast(1)
             NativeAppListPresentation.LINEAR -> (
@@ -709,12 +717,13 @@ internal class NativeAppListRowView(
                 ).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         }
         val desiredHeight = when (config.presentation) {
-            NativeAppListPresentation.HONEYCOMB ->
-                config.honeycombCellSizePx.toInt().coerceAtLeast(config.iconSizePx)
+            NativeAppListPresentation.STAGGERED_GRID ->
+                config.staggeredGridCellSizePx.toInt().coerceAtLeast(config.iconSizePx)
             NativeAppListPresentation.FLOW ->
                 config.flowCellSizePx.toInt().coerceAtLeast(config.iconSizePx)
             NativeAppListPresentation.RING ->
                 config.ringCellSizePx.toInt().coerceAtLeast(config.iconSizePx)
+            NativeAppListPresentation.HIVE -> config.iconSizePx
             NativeAppListPresentation.DENSE_GRID ->
                 config.denseGridMinimumItemHeightPx.roundToInt().coerceAtLeast(1)
             NativeAppListPresentation.LINEAR -> config.rowHeightPx
@@ -932,13 +941,21 @@ internal class NativeAppListRowView(
         val iconTop: Float
         val iconLeft: Float
         when (config.presentation) {
-            NativeAppListPresentation.HONEYCOMB,
-            // 心流的格子也是「方格居中放一个图标」，与蜂窝逐位相同。
+            NativeAppListPresentation.STAGGERED_GRID,
+            // 心流的格子也是「方格居中放一个图标」，与错位蜂窝逐位相同。
             NativeAppListPresentation.FLOW,
             // 星环也是方格居中放一个图标；图标比格子小的那圈空隙由 config.iconSizePx
             // 决定（nativeRingIconSizePx 已经按格边长算好），这里不再二次内缩。
+            // 环状蜂窝同样是「View 尺寸 = 图标尺寸」，间距完全交给格心坐标。
             NativeAppListPresentation.RING -> {
                 iconSize = config.iconSizePx.toFloat()
+                iconTop = (height - iconSize) / 2f
+                iconLeft = (width - iconSize) / 2f
+            }
+            // 环状蜂窝的 View 本身就被布局成「一个格子的边长」，所以只能取自己的尺寸。
+            // 用 config.iconSizePx 会在两者不一致时（历史 bug）整块漫到四邻身上。
+            NativeAppListPresentation.HIVE -> {
+                iconSize = min(width, height).toFloat().coerceAtLeast(1f)
                 iconTop = (height - iconSize) / 2f
                 iconLeft = (width - iconSize) / 2f
             }
@@ -986,7 +1003,7 @@ internal class NativeAppListRowView(
         // 高亮描什么形状的判定挪到 NativePressOverlayPolicy —— 它是纯函数，能直接
         // 单元测试；留在 View 里只能靠肉眼看。这里只负责按判定结果把路径搭出来。
         //
-        // 三种紧凑布局（蜂窝 / 心流 / 星环）走 iconClipPath 而不是再自己 addCircle：
+        // 三种紧凑布局（错位蜂窝 / 心流 / 星环）走 iconClipPath 而不是再自己 addCircle：
         // effectiveIconShape() 已经为这三种强制了 CIRCLE，所以 iconClipPath 本来就是
         // 那个圆，重画一遍只是把同一条规则写在两个地方。
         pressOverlayPath.reset()

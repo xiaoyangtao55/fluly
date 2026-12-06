@@ -4,7 +4,7 @@ import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.roundToInt
 
-internal class NativeHoneycombLayoutManager(
+internal class NativeStaggeredGridLayoutManager(
     configProvider: () -> NativeAppListConfig,
 ) : NativeAppGridLayoutManager(configProvider) {
     private val childVisualScratch = NativeSpatialChildVisual()
@@ -22,9 +22,9 @@ internal class NativeHoneycombLayoutManager(
     ): Boolean =
         geometryLeftInset == config.leftSafeInsetPx &&
         geometryRightInset == config.rightSafeInsetPx &&
-            geometryNarrowColumns == config.honeycombNarrowColumns &&
+            geometryNarrowColumns == config.staggeredGridNarrowColumns &&
             geometryIconSize == config.iconSizePx &&
-            geometryCellSize == config.honeycombCellSizePx &&
+            geometryCellSize == config.staggeredGridCellSizePx &&
             geometryEdgeAlignEnabled == config.edgeAlignEnabled &&
             geometryEdgeAlignPadding == config.edgeAlignPaddingPx &&
             geometryEdgeVisibility == config.edgeVisibilityKey()
@@ -32,9 +32,9 @@ internal class NativeHoneycombLayoutManager(
     override fun rememberGeometryConfig(config: NativeAppListConfig) {
         geometryLeftInset = config.leftSafeInsetPx
         geometryRightInset = config.rightSafeInsetPx
-        geometryNarrowColumns = config.honeycombNarrowColumns
+        geometryNarrowColumns = config.staggeredGridNarrowColumns
         geometryIconSize = config.iconSizePx
-        geometryCellSize = config.honeycombCellSizePx
+        geometryCellSize = config.staggeredGridCellSizePx
         geometryEdgeAlignEnabled = config.edgeAlignEnabled
         geometryEdgeAlignPadding = config.edgeAlignPaddingPx
         geometryEdgeVisibility = config.edgeVisibilityKey()
@@ -46,22 +46,22 @@ internal class NativeHoneycombLayoutManager(
         viewportHeightPx: Int,
         config: NativeAppListConfig,
     ): NativeAppGridGeometry {
-        val grid = NativeHoneycombGeometry.create(
+        val grid = NativeStaggeredGridGeometry.create(
             itemCount = itemCount,
             viewportWidthPx = viewportWidthPx,
             viewportHeightPx = viewportHeightPx,
             leftSafeInsetPx = config.leftSafeInsetPx,
             rightSafeInsetPx = config.rightSafeInsetPx,
-            narrowColumns = config.honeycombNarrowColumns,
+            narrowColumns = config.staggeredGridNarrowColumns,
             iconSizePx = config.iconSizePx.toFloat(),
-            cellSizePx = config.honeycombCellSizePx.takeIf { it > 0f }
+            cellSizePx = config.staggeredGridCellSizePx.takeIf { it > 0f }
                 ?: config.iconSizePx * 1.02f,
             edgePaddingPx = config.edgeAlignPaddingPx,
             centerAligned = !config.edgeAlignEnabled,
         )
         val settled = config.copy(entryMotionEnabled = false, entryProgress = 1f)
         val bounds = nativeVisibleEdgeBounds(grid, viewportWidthPx.toFloat(), config) { position, y ->
-            nativeHoneycombChildVisual(
+            nativeStaggeredGridChildVisual(
                 grid.centerX(position), y, viewportWidthPx.toFloat(), viewportHeightPx.toFloat(), settled,
             )
         }
@@ -74,8 +74,8 @@ internal class NativeHoneycombLayoutManager(
         position: Int,
         config: NativeAppListConfig,
     ) {
-        val honeycomb = geometry as NativeHoneycombGeometry
-        val cell = config.honeycombCellSizePx
+        val honeycomb = geometry as NativeStaggeredGridGeometry
+        val cell = config.staggeredGridCellSizePx
             .takeIf { it > 0f }
             ?.roundToInt()
             ?: (honeycomb.iconSizePx * 1.02f).roundToInt()
@@ -114,7 +114,7 @@ internal class NativeHoneycombLayoutManager(
                 positionTranslationX
             val centerY = getDecoratedTop(child) + getDecoratedMeasuredHeight(child) / 2f +
                 positionTranslationY
-            val visual = nativeHoneycombChildVisual(
+            val visual = nativeStaggeredGridChildVisual(
                 centerX = centerX,
                 centerY = centerY,
                 viewportWidth = width.toFloat(),
@@ -122,10 +122,10 @@ internal class NativeHoneycombLayoutManager(
                 config = config,
                 output = childVisualScratch,
             )
-            // 圆屏专属几何只保留列表与星环（老师指定），蜂窝在圆屏上与方屏一致。
+            // 圆屏专属几何只保留列表与星环（老师指定），错位蜂窝在圆屏上与方屏一致。
             // 以前这里按 deviceShape == ROUND 走一遍安全轮廓收边，而那道护栏会把
             // 布局槽位已经出屏的那一两行拽回屏内钉在弧上 —— 顶部/底部图标重叠的
-            // 三个成因之一。蜂窝不需要弧线边界，直接恒不收边。
+            // 三个成因之一。错位蜂窝不需要弧线边界，直接恒不收边。
             if (row != null) {
                 row.setFlowTranslation(visual.translationX, visual.translationY)
                 row.setVisualScale(visual.scale)

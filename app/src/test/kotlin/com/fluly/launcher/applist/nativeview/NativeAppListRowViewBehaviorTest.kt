@@ -37,6 +37,33 @@ import java.time.Duration
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NativeAppListRowViewBehaviorTest {
     @Test
+    fun hiveDrawsTheIconAtItsOwnLaidOutSize() {
+        // 行视图必须按自己的边长画图标。一旦回退成 config.iconSizePx（另一个基准值），
+        // 配上 clipChildren = false 就会让图标漫到四邻身上 —— 真机上那坨叠在一起的
+        // 图标就是这么来的。
+        val row = NativeAppListRowView(RuntimeEnvironment.getApplication())
+        row.applyConfig(
+            NativeAppListResolvedConfig.from(
+                NativeAppListConfig(
+                    presentation = NativeAppListPresentation.HIVE,
+                    iconSizePx = 245,
+                ),
+            ),
+        )
+        val size = 102
+        row.measure(
+            View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
+        )
+        row.layout(0, 0, size, size)
+        row.draw(Canvas(Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)))
+
+        val bounds = row.iconBoundsForOverlay()
+        assertEquals(size.toFloat(), bounds.width(), 0.5f)
+        assertEquals(0f, bounds.left, 0.5f)
+    }
+
+    @Test
     fun unchangedSpatialTranslationDoesNotInvalidateIconContent() {
         val row = NativeAppListRowView(RuntimeEnvironment.getApplication())
         shadowOf(row).clearWasInvalidated()
@@ -81,16 +108,16 @@ class NativeAppListRowViewBehaviorTest {
         val view = NativeAppListView(RuntimeEnvironment.getApplication()).apply {
             setConfig(
                 drawingConfig().copy(
-                    presentation = NativeAppListPresentation.HONEYCOMB,
+                    presentation = NativeAppListPresentation.STAGGERED_GRID,
                     iconSizePx = 64,
                     rowHeightPx = 66,
-                    honeycombCellSizePx = 66f,
-                    honeycombNarrowColumns = 3,
+                    staggeredGridCellSizePx = 66f,
+                    staggeredGridNarrowColumns = 3,
                     centerEdgeItems = false,
                     fisheyeEnabled = false,
                 ),
             )
-            setLayoutStrategy(HoneycombNativeAppListLayoutStrategy)
+            setLayoutStrategy(StaggeredGridNativeAppListLayoutStrategy)
             submit(
                 NativeAppListContent(
                     snapshot = AppListSnapshot.create(1L, entries),
@@ -104,7 +131,7 @@ class NativeAppListRowViewBehaviorTest {
         )
         view.layout(0, 0, 320, 320)
 
-        val manager = view.layoutManager as NativeHoneycombLayoutManager
+        val manager = view.layoutManager as NativeStaggeredGridLayoutManager
         val first = manager.findViewByPosition(0)
         assertTrue(first != null)
         assertEquals(160f, requireNotNull(first).top + first.height / 2f, 1f)
@@ -134,15 +161,15 @@ class NativeAppListRowViewBehaviorTest {
     fun fractionalHoneycombScrollRangeReachesBothExactEndpoints() {
         val entries = (0 until 24).map { appEntry("component:fractional-scroll-$it") }
         val config = drawingConfig().copy(
-            presentation = NativeAppListPresentation.HONEYCOMB,
+            presentation = NativeAppListPresentation.STAGGERED_GRID,
             iconSizePx = 64,
             rowHeightPx = 66,
-            honeycombCellSizePx = 64f,
-            honeycombNarrowColumns = 3,
+            staggeredGridCellSizePx = 64f,
+            staggeredGridNarrowColumns = 3,
             centerEdgeItems = false,
             fisheyeEnabled = false,
         )
-        val geometry = NativeHoneycombGeometry.create(
+        val geometry = NativeStaggeredGridGeometry.create(
             itemCount = entries.size,
             viewportWidthPx = 320,
             viewportHeightPx = 320,
@@ -157,7 +184,7 @@ class NativeAppListRowViewBehaviorTest {
         )
         val view = NativeAppListView(RuntimeEnvironment.getApplication()).apply {
             setConfig(config)
-            setLayoutStrategy(HoneycombNativeAppListLayoutStrategy)
+            setLayoutStrategy(StaggeredGridNativeAppListLayoutStrategy)
             submit(
                 NativeAppListContent(
                     snapshot = AppListSnapshot.create(1L, entries),
@@ -166,7 +193,7 @@ class NativeAppListRowViewBehaviorTest {
             )
         }
         measureAndLayout(view, width = 320, height = 320)
-        val manager = view.layoutManager as NativeHoneycombLayoutManager
+        val manager = view.layoutManager as NativeStaggeredGridLayoutManager
 
         view.scrollBy(0, 10_000)
         assertEquals(
@@ -730,10 +757,11 @@ class NativeAppListRowViewBehaviorTest {
                         entryMotionEnabled = false, fisheyeEnabled = false, centerEdgeItems = false))
                     setLayoutStrategy(when (presentation) {
                         NativeAppListPresentation.LINEAR -> LinearNativeAppListLayoutStrategy
-                        NativeAppListPresentation.HONEYCOMB -> HoneycombNativeAppListLayoutStrategy
+                        NativeAppListPresentation.STAGGERED_GRID -> StaggeredGridNativeAppListLayoutStrategy
                         NativeAppListPresentation.DENSE_GRID -> DenseGridNativeAppListLayoutStrategy
                         NativeAppListPresentation.FLOW -> FlowNativeAppListLayoutStrategy
                         NativeAppListPresentation.RING -> RingNativeAppListLayoutStrategy
+                        NativeAppListPresentation.HIVE -> HiveNativeAppListLayoutStrategy
                     })
                     submit(NativeAppListContent(AppListSnapshot.create(1L,
                         (0 until 30).map { appEntry("matrix-$it") }), emptyMap()))
@@ -868,7 +896,7 @@ class NativeAppListRowViewBehaviorTest {
             centerEdgeItems = false,
             fisheyeEnabled = true,
             fisheyeStrength = 1f,
-            honeycombFisheyeRangeRows = 4,
+            staggeredGridFisheyeRangeRows = 4,
             edgeSpacingCompressionEnabled = true,
         )
         val view = NativeAppListView(RuntimeEnvironment.getApplication()).apply {
@@ -1097,16 +1125,16 @@ class NativeAppListRowViewBehaviorTest {
             onCommand = commands::add
             setConfig(
                 drawingConfig().copy(
-                    presentation = NativeAppListPresentation.HONEYCOMB,
+                    presentation = NativeAppListPresentation.STAGGERED_GRID,
                     iconSizePx = 64,
                     rowHeightPx = 66,
-                    honeycombCellSizePx = 66f,
-                    honeycombNarrowColumns = 3,
+                    staggeredGridCellSizePx = 66f,
+                    staggeredGridNarrowColumns = 3,
                     centerEdgeItems = false,
                     fisheyeEnabled = false,
                 ),
             )
-            setLayoutStrategy(HoneycombNativeAppListLayoutStrategy)
+            setLayoutStrategy(StaggeredGridNativeAppListLayoutStrategy)
             submit(
                 NativeAppListContent(
                     snapshot = AppListSnapshot.create(1L, entries),
@@ -1121,7 +1149,7 @@ class NativeAppListRowViewBehaviorTest {
             View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
         )
         view.layout(0, 0, 320, 320)
-        val manager = view.layoutManager as NativeHoneycombLayoutManager
+        val manager = view.layoutManager as NativeStaggeredGridLayoutManager
         val source = requireNotNull(manager.findViewByPosition(0))
         val sourceX = source.left + source.width / 2f
         val sourceY = source.top + source.height / 2f
@@ -1163,16 +1191,16 @@ class NativeAppListRowViewBehaviorTest {
         val view = NativeAppListView(RuntimeEnvironment.getApplication()).apply {
             setConfig(
                 drawingConfig().copy(
-                    presentation = NativeAppListPresentation.HONEYCOMB,
+                    presentation = NativeAppListPresentation.STAGGERED_GRID,
                     iconSizePx = 64,
                     rowHeightPx = 66,
-                    honeycombCellSizePx = 66f,
-                    honeycombNarrowColumns = 3,
+                    staggeredGridCellSizePx = 66f,
+                    staggeredGridNarrowColumns = 3,
                     centerEdgeItems = false,
                     fisheyeEnabled = false,
                 ),
             )
-            setLayoutStrategy(HoneycombNativeAppListLayoutStrategy)
+            setLayoutStrategy(StaggeredGridNativeAppListLayoutStrategy)
             submit(
                 NativeAppListContent(
                     snapshot = AppListSnapshot.create(1L, entries),
@@ -1215,18 +1243,18 @@ class NativeAppListRowViewBehaviorTest {
         val entries = (0 until 20).map { appEntry("component:geometry-$it") }
         val commands = mutableListOf<AppListCommand>()
         val initialConfig = drawingConfig().copy(
-            presentation = NativeAppListPresentation.HONEYCOMB,
+            presentation = NativeAppListPresentation.STAGGERED_GRID,
             iconSizePx = 64,
             rowHeightPx = 66,
-            honeycombCellSizePx = 66f,
-            honeycombNarrowColumns = 3,
+            staggeredGridCellSizePx = 66f,
+            staggeredGridNarrowColumns = 3,
             centerEdgeItems = false,
             fisheyeEnabled = false,
         )
         val view = NativeAppListView(RuntimeEnvironment.getApplication()).apply {
             onCommand = commands::add
             setConfig(initialConfig)
-            setLayoutStrategy(HoneycombNativeAppListLayoutStrategy)
+            setLayoutStrategy(StaggeredGridNativeAppListLayoutStrategy)
             submit(
                 NativeAppListContent(
                     snapshot = AppListSnapshot.create(1L, entries),
@@ -1259,7 +1287,7 @@ class NativeAppListRowViewBehaviorTest {
             initialConfig.copy(
                 iconSizePx = 76,
                 rowHeightPx = 78,
-                honeycombCellSizePx = 78f,
+                staggeredGridCellSizePx = 78f,
             ),
         )
 
@@ -1300,7 +1328,7 @@ class NativeAppListRowViewBehaviorTest {
         view.layout(0, 0, 100, 80)
 
         dispatch(view, MotionEvent.ACTION_DOWN, x = 30f, y = 20f, eventTime = 0L)
-        view.setConfig(initialConfig.copy(presentation = NativeAppListPresentation.HONEYCOMB))
+        view.setConfig(initialConfig.copy(presentation = NativeAppListPresentation.STAGGERED_GRID))
         shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(620L))
 
         assertFalse(commands.any { it is AppListCommand.ShowActions })
@@ -3006,16 +3034,16 @@ class NativeAppListRowViewBehaviorTest {
         val view = NativeAppListView(RuntimeEnvironment.getApplication()).apply {
             setConfig(
                 drawingConfig().copy(
-                    presentation = NativeAppListPresentation.HONEYCOMB,
+                    presentation = NativeAppListPresentation.STAGGERED_GRID,
                     iconSizePx = 64,
                     rowHeightPx = 66,
-                    honeycombCellSizePx = 66f,
-                    honeycombNarrowColumns = 3,
+                    staggeredGridCellSizePx = 66f,
+                    staggeredGridNarrowColumns = 3,
                     centerEdgeItems = false,
                     fisheyeEnabled = false,
                 ),
             )
-            setLayoutStrategy(HoneycombNativeAppListLayoutStrategy)
+            setLayoutStrategy(StaggeredGridNativeAppListLayoutStrategy)
             submit(
                 NativeAppListContent(
                     snapshot = AppListSnapshot.create(1L, entries),
@@ -3621,7 +3649,7 @@ class NativeAppListRowViewBehaviorTest {
     @Test
     fun globalSafeInsetIsNotAppliedInsideSpatialGridCells() {
         listOf(
-            NativeAppListPresentation.HONEYCOMB,
+            NativeAppListPresentation.STAGGERED_GRID,
             NativeAppListPresentation.DENSE_GRID,
         ).forEach { presentation ->
             val row = NativeAppListRowView(RuntimeEnvironment.getApplication())
@@ -3631,7 +3659,7 @@ class NativeAppListRowViewBehaviorTest {
                     drawingConfig().copy(
                         presentation = presentation,
                         leftSafeInsetPx = 80,
-                        honeycombCellSizePx = 100f,
+                        staggeredGridCellSizePx = 100f,
                     ),
                 ),
             )

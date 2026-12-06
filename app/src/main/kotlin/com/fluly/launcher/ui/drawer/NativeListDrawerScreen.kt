@@ -37,9 +37,10 @@ import com.fluly.launcher.applist.nativeview.NativeAppListIconShape
 import com.fluly.launcher.applist.nativeview.NativeAppListPresentation
 import com.fluly.launcher.util.FlowCrescentDirection
 import com.fluly.launcher.util.FlowShapeCurve
-import com.fluly.launcher.applist.nativeview.HoneycombNativeAppListLayoutStrategy
+import com.fluly.launcher.applist.nativeview.StaggeredGridNativeAppListLayoutStrategy
 import com.fluly.launcher.applist.nativeview.DenseGridNativeAppListLayoutStrategy
 import com.fluly.launcher.applist.nativeview.FlowNativeAppListLayoutStrategy
+import com.fluly.launcher.applist.nativeview.HiveNativeAppListLayoutStrategy
 import com.fluly.launcher.applist.nativeview.RingNativeAppListLayoutStrategy
 import com.fluly.launcher.applist.nativeview.LinearNativeAppListLayoutStrategy
 import com.fluly.launcher.applist.nativeview.nativeRingCellSizePx
@@ -134,8 +135,8 @@ fun NativeListDrawerScreen(
     fisheyeEnabled: Boolean = true,
     fisheyeRangeRows: Int = 4,
     fisheyeStrengthPercent: Int = 100,
-    /** 仅 MD3 密集蜂窝使用；默认关闭顶部鱼眼。 */
-    honeycombTopFisheyeEnabled: Boolean = false,
+    /** 仅 MD3 密集网格使用；默认关闭顶部鱼眼。 */
+    staggeredGridTopFisheyeEnabled: Boolean = false,
     edgeSpacingCompressionEnabled: Boolean = true,
     iconShadowEnabled: Boolean = true,
     themeColor: Color = Color(0xFF7BE8FF),
@@ -189,7 +190,7 @@ fun NativeListDrawerScreen(
      */
     scrollIndicatorEnabled: Boolean = true,
     presentation: NativeAppListPresentation = NativeAppListPresentation.LINEAR,
-    honeycombNarrowColumns: Int = 3,
+    staggeredGridNarrowColumns: Int = 3,
     /** 心流月牙鼓出量，占内容宽度的百分比（0 = 不鼓，心流退化成规则网格）。 */
     flowCrescentBulgePercent: Int = 0,
     /** 心流月牙朝右（true）还是朝左。 */
@@ -263,7 +264,7 @@ fun NativeListDrawerScreen(
                 viewportWidthPx = viewportWidthPx,
                 viewportHeightPx = viewportHeightPx,
                 presentation = presentation,
-                honeycombNarrowColumns = honeycombNarrowColumns,
+                staggeredGridNarrowColumns = staggeredGridNarrowColumns,
                 active = active,
                 initialResetToken = initialScrollResetKey.toLong().coerceAtLeast(0L),
                 entryAnimationToken = entryAnimationToken,
@@ -276,7 +277,7 @@ fun NativeListDrawerScreen(
                 fisheyeEnabled = fisheyeEnabled,
                 fisheyeRangeRows = fisheyeRangeRows,
                 fisheyeStrengthPercent = fisheyeStrengthPercent,
-                honeycombTopFisheyeEnabled = honeycombTopFisheyeEnabled,
+                staggeredGridTopFisheyeEnabled = staggeredGridTopFisheyeEnabled,
                 flowCrescentBulgePercent = flowCrescentBulgePercent,
                 flowCrescentToRight = flowCrescentToRight,
                 flowShapeCurve = flowShapeCurve,
@@ -374,10 +375,11 @@ fun NativeListDrawerScreen(
                 },
                 onScrollToTop = onScrollToTop,
                 layoutStrategy = when (presentation) {
-                    NativeAppListPresentation.HONEYCOMB -> HoneycombNativeAppListLayoutStrategy
+                    NativeAppListPresentation.STAGGERED_GRID -> StaggeredGridNativeAppListLayoutStrategy
                     NativeAppListPresentation.DENSE_GRID -> DenseGridNativeAppListLayoutStrategy
                     NativeAppListPresentation.FLOW -> FlowNativeAppListLayoutStrategy
                     NativeAppListPresentation.RING -> RingNativeAppListLayoutStrategy
+                    NativeAppListPresentation.HIVE -> HiveNativeAppListLayoutStrategy
                     NativeAppListPresentation.LINEAR -> LinearNativeAppListLayoutStrategy
                 },
                 modifier = Modifier
@@ -430,7 +432,7 @@ internal data class NativeListDrawerConfigRequest(
     val viewportWidthPx: Int,
     val viewportHeightPx: Int,
     val presentation: NativeAppListPresentation,
-    val honeycombNarrowColumns: Int,
+    val staggeredGridNarrowColumns: Int,
     val active: Boolean,
     val initialResetToken: Long,
     val entryAnimationToken: Long = 0L,
@@ -444,7 +446,7 @@ internal data class NativeListDrawerConfigRequest(
     val fisheyeEnabled: Boolean,
     val fisheyeRangeRows: Int,
     val fisheyeStrengthPercent: Int,
-    val honeycombTopFisheyeEnabled: Boolean = false,
+    val staggeredGridTopFisheyeEnabled: Boolean = false,
     /**
      * 心流月牙的鼓出量百分比（0 = 关掉月牙，退化成规则网格）。
      *
@@ -520,11 +522,14 @@ internal fun nativeListDrawerConfig(request: NativeListDrawerConfigRequest): Nat
     // 这条 inset 让五个布局的可用宽度都缩一点，心流的基准 X 因此自然左移 ——
     // 它的基准被刻意定成「月牙峰值贴住可用区右边界」，所以不减掉指示器就永远压在上面
     // （老师报的「在流心布局开启滚动指示器后，应用列表应该向左移动一点」）。
+    val hivePresentation = request.presentation == NativeAppListPresentation.HIVE
+    // 指示器不用单独关：环状蜂窝的滚动量恒为 0，Geometry 层算出的可滚距离 <= 0，
+    // 指示器自己会走 HIDDEN 分支（见 nativeScrollIndicatorState）。
     val rightSafeInsetPx = nativeScrollIndicatorReservedWidthPx(
         enabled = request.scrollIndicatorEnabled,
         density = density,
     ).roundToInt()
-    val honeycombNarrowColumns = request.honeycombNarrowColumns.coerceIn(1, 10)
+    val staggeredGridNarrowColumns = request.staggeredGridNarrowColumns.coerceIn(1, 10)
     /**
      * 贴边对齐时首末行保留的空白。
      *
@@ -541,23 +546,23 @@ internal fun nativeListDrawerConfig(request: NativeListDrawerConfigRequest): Nat
     } else {
         0f
     }
-    // 网格是均匀网格，没有蜂窝那种「窄行 / 宽行」之分，所以列数就是设置里的值，
-    // 不能再 +1。以前沿用了蜂窝的 narrow+1 并把下限钳在 2，于是「网格列数」调到
+    // 网格是均匀网格，没有错位蜂窝那种「窄行 / 宽行」之分，所以列数就是设置里的值，
+    // 不能再 +1。以前沿用了错位蜂窝的 narrow+1 并把下限钳在 2，于是「网格列数」调到
     // 1 时实际渲染出 2 列 —— 设置写 1 却给 2，是老师报的那个对不上。
     //
     // 也**不能再除以 scale**。除一遍的本意是「图标缩小了就多塞几列」，但那会让
     // 一个显式的数字设置被另一个设置悄悄改掉：应用列表缩放调到 50% 时
     // `1 / 0.5 = 2`，「网格列数 1」照样渲染成 2 列 —— 和 narrow+1 那条是同一个
     // 症状的第二个来源。列数是用户直接指定的，缩放只该改图标大小，不该改列数。
-    val denseGridColumns = honeycombNarrowColumns.coerceIn(1, 10)
+    val denseGridColumns = staggeredGridNarrowColumns.coerceIn(1, 10)
     val denseGridHorizontalPaddingPx = 8f * density
     val denseGridItemSpacingPx = 4f * density
     val denseGridMinimumItemPx = 48f * density
     val denseGridMinimumVerticalPaddingPx = 8f * density
     val denseGridIconInnerPaddingPx = (3f * scale).coerceIn(2f, 6f) * density
     val honeycombIconSizePx = if (
-        request.presentation == NativeAppListPresentation.HONEYCOMB ||
-        // 心流的格子尺寸算法与蜂窝逐位相同（按可用宽度除列数），
+        request.presentation == NativeAppListPresentation.STAGGERED_GRID ||
+        // 心流的格子尺寸算法与错位蜂窝逐位相同（按可用宽度除列数），
         // 只是列数不再是「窄行 / 宽行」两档。
         request.presentation == NativeAppListPresentation.FLOW
     ) {
@@ -565,7 +570,7 @@ internal fun nativeListDrawerConfig(request: NativeListDrawerConfigRequest): Nat
         val contentWidth = (viewportWidth - leftSafeInsetPx - rightSafeInsetPx).toFloat()
             .coerceAtLeast(viewportWidth * 0.55f)
         val availableWidth = (contentWidth - 20f * density).coerceAtLeast(1f)
-        val maxColumns = honeycombNarrowColumns + 1
+        val maxColumns = staggeredGridNarrowColumns + 1
         val base = (availableWidth / (maxColumns + 0.35f)).coerceIn(
             54f * density,
             84f * density,
@@ -574,21 +579,32 @@ internal fun nativeListDrawerConfig(request: NativeListDrawerConfigRequest): Nat
     } else {
         0
     }
-    // 星环的尺寸链条与蜂窝 / 心流**反过来**：那两种是先定图标大小、格子跟着图标（×1.02），
+    // 星环的尺寸链条与错位蜂窝 / 心流**反过来**：那两种是先定图标大小、格子跟着图标（×1.02），
     // 星环是先把可用宽度按列数等分成格子（铺满整屏是它的定义），图标再按比例塞进格子里。
-    // 沿用蜂窝那条「availableWidth / (maxColumns + 0.35)」会在两侧留下一圈永远填不上的
+    // 沿用错位蜂窝那条「availableWidth / (maxColumns + 0.35)」会在两侧留下一圈永远填不上的
     // 空白，圆屏上那圈空白正压在弧线最需要图标的地方。
     val ringCellSizePx = if (request.presentation == NativeAppListPresentation.RING) {
         nativeRingCellSizePx(
             viewportWidthPx = request.viewportWidthPx,
             leftSafeInsetPx = leftSafeInsetPx,
             rightSafeInsetPx = rightSafeInsetPx,
-            columns = honeycombNarrowColumns,
+            columns = staggeredGridNarrowColumns,
         )
     } else {
         0f
     }
     val ringIconSizePx = nativeRingIconSizePx(cellSizePx = ringCellSizePx, scale = scale)
+    // 环状蜂窝的图标取 `min(56dp, 短边/5)`：盘是「一张地图」，屏幕只显示其中一块，
+    // 图标必须按可读尺寸给 —— 之前按短边 1/5 无上限，1224 屏上会到 245px，屏里只能
+    // 放下两环，拖动反而成了主要操作。上限 56dp 与「腕上桌面」的蜂窝一致。
+    val hiveIconSizePx = if (request.presentation == NativeAppListPresentation.HIVE) {
+        val shortSide = minOf(request.viewportWidthPx, request.viewportHeightPx).coerceAtLeast(1)
+        (minOf(shortSide / 5f, 56f * density) * scale)
+            .coerceIn(24f * density, 148f * density)
+            .roundToInt()
+    } else {
+        0
+    }
     val scaledIconSizeDp = (request.iconSizeDp * scale).coerceIn(24f, 128f)
     val scaledVerticalPaddingDp = (10f * scale).coerceIn(4f, 24f)
     val scaledHorizontalPaddingDp = (16f * scale).coerceIn(10f, 32f)
@@ -597,11 +613,12 @@ internal fun nativeListDrawerConfig(request: NativeListDrawerConfigRequest): Nat
     val fontScale = request.fontScale.takeIf { it.isFinite() && it > 0f } ?: 1f
     val iconSizePx = ringIconSizePx.takeIf { it > 0 }
         ?: honeycombIconSizePx.takeIf { it > 0 }
+        ?: hiveIconSizePx.takeIf { it > 0 }
         ?: (scaledIconSizeDp * density).roundToInt()
         .coerceAtLeast(1)
     val verticalPaddingPx = (scaledVerticalPaddingDp * density).roundToInt().coerceAtLeast(0)
     val horizontalPaddingPx = (scaledHorizontalPaddingDp * density).roundToInt().coerceAtLeast(0)
-    val honeycombCellSizePx = if (request.presentation == NativeAppListPresentation.HONEYCOMB) {
+    val staggeredGridCellSizePx = if (request.presentation == NativeAppListPresentation.STAGGERED_GRID) {
         iconSizePx * 1.02f
     } else {
         0f
@@ -625,10 +642,11 @@ internal fun nativeListDrawerConfig(request: NativeListDrawerConfigRequest): Nat
         0f
     }
     val rowHeightPx = when (request.presentation) {
-        NativeAppListPresentation.HONEYCOMB -> honeycombCellSizePx.roundToInt()
+        NativeAppListPresentation.STAGGERED_GRID -> staggeredGridCellSizePx.roundToInt()
         NativeAppListPresentation.FLOW -> flowCellSizePx.roundToInt()
         // 星环的「行高」就是格边长（正方格），边缘渐变与鱼眼作用带都按它换算。
         NativeAppListPresentation.RING -> ringCellSizePx.roundToInt().coerceAtLeast(1)
+        NativeAppListPresentation.HIVE -> iconSizePx
         NativeAppListPresentation.DENSE_GRID,
         NativeAppListPresentation.LINEAR -> iconSizePx + verticalPaddingPx * 2
     }
@@ -676,12 +694,12 @@ internal fun nativeListDrawerConfig(request: NativeListDrawerConfigRequest): Nat
         } else {
             (14f * scale).coerceIn(10f, 24f) * density
         },
-        honeycombCellSizePx = honeycombCellSizePx,
-        honeycombNarrowColumns = honeycombNarrowColumns,
-        honeycombFisheyeRangeRows = request.fisheyeRangeRows,
-        honeycombTopFisheyeEnabled = request.honeycombTopFisheyeEnabled,
+        staggeredGridCellSizePx = staggeredGridCellSizePx,
+        staggeredGridNarrowColumns = staggeredGridNarrowColumns,
+        staggeredGridFisheyeRangeRows = request.fisheyeRangeRows,
+        staggeredGridTopFisheyeEnabled = request.staggeredGridTopFisheyeEnabled,
         // 心流沿用同一个「每行列数」设置（密集网格也是这么复用的），等列不加一。
-        flowColumns = honeycombNarrowColumns,
+        flowColumns = staggeredGridNarrowColumns,
         flowCellSizePx = flowCellSizePx,
         flowCrescentBulgeFraction = flowCrescentBulgeFraction,
         flowCrescentDirection = if (request.flowCrescentToRight) {
@@ -690,7 +708,7 @@ internal fun nativeListDrawerConfig(request: NativeListDrawerConfigRequest): Nat
             FlowCrescentDirection.Left
         },
         flowShapeCurve = request.flowShapeCurve.sanitized(),
-        // 星环也沿用同一个「每行列数」设置（honeycombNarrowColumns），等列不加一。
+        // 星环也沿用同一个「每行列数」设置（staggeredGridNarrowColumns），等列不加一。
         ringCellSizePx = ringCellSizePx,
         denseGridColumns = denseGridColumns,
         denseGridHorizontalPaddingPx = denseGridHorizontalPaddingPx,
@@ -751,19 +769,28 @@ internal fun nativeListDrawerConfig(request: NativeListDrawerConfigRequest): Nat
         } else {
             NativeDeviceShape.RECTANGULAR
         },
-        topFadeRangePx = request.topFadeRangeDp.coerceAtLeast(0) * density,
-        bottomFadeRangePx = request.bottomFadeRangeDp.coerceAtLeast(0) * density,
-        topBlurRadiusPx = request.topBlurRadiusDp
-            .takeIf { it.isFinite() }
-            ?.coerceAtLeast(0f)
-            ?.times(density)
-            ?: 0f,
-        bottomBlurRadiusPx = request.bottomBlurRadiusDp
-            .takeIf { it.isFinite() }
-            ?.coerceAtLeast(0f)
-            ?.times(density)
-            ?: 0f,
-        drawEdgeFadeMask = request.drawEdgeFadeMaskInNativeView,
+        // 环状蜂窝的边缘衰减由径向鱼眼负责，再叠一层上下渐变只会把最外环压暗两遍。
+        topFadeRangePx = if (hivePresentation) 0f else {
+            request.topFadeRangeDp.coerceAtLeast(0) * density
+        },
+        bottomFadeRangePx = if (hivePresentation) 0f else {
+            request.bottomFadeRangeDp.coerceAtLeast(0) * density
+        },
+        topBlurRadiusPx = if (hivePresentation) 0f else {
+            request.topBlurRadiusDp
+                .takeIf { it.isFinite() }
+                ?.coerceAtLeast(0f)
+                ?.times(density)
+                ?: 0f
+        },
+        bottomBlurRadiusPx = if (hivePresentation) 0f else {
+            request.bottomBlurRadiusDp
+                .takeIf { it.isFinite() }
+                ?.coerceAtLeast(0f)
+                ?.times(density)
+                ?: 0f
+        },
+        drawEdgeFadeMask = request.drawEdgeFadeMaskInNativeView && !hivePresentation,
         contentOverlayBlurRadiusPx = contentOverlayBlurBucketPx.toFloat(),
         contentOverlayBlurEligible = request.blurEnabled &&
             request.sdkInt >= 31 &&

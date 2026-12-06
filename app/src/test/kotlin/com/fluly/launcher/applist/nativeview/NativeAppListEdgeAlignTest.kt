@@ -193,7 +193,7 @@ class NativeAppListEdgeAlignTest {
      * 首行落点是由 `verticalPadding` 加进 placement 的 `centerY` 决定的，所以贴边档
      * 下它的 placement 本来就会整体上移。那是它既有的定位方式，不是这里的退化。
      *
-     * 若哪天有人把蜂窝 / 星环 / 心流的贴边也实现成「重建时改动 placement」，这条会
+     * 若哪天有人把错位蜂窝 / 星环 / 心流的贴边也实现成「重建时改动 placement」，这条会
      * 先红：那会让已保存的拖拽顺序锚点、鱼眼半径基准、月牙弧全部跟着位移。
      */
     @Test
@@ -242,7 +242,7 @@ class NativeAppListEdgeAlignTest {
     // ------------------------------------------------------------ 夹具
 
     /**
-     * 四种空间几何（密集网格 / 蜂窝 / 星流 / 心流）各建一份。
+     * 四种空间几何（密集网格 / 错位蜂窝 / 星流 / 心流）各建一份。
      *
      * 密集网格是个特例：它不走 `nativeAppListScrollBounds`，而是用 `verticalPadding`
      * 把首行直接放到离顶 `edgePaddingPx` 的位置，`maximumScrollOffsetPx` 恒为 0。
@@ -265,7 +265,7 @@ class NativeAppListEdgeAlignTest {
             edgePaddingPx = edgePaddingPx,
             centerAligned = centerAligned,
         ),
-        "honeycomb" to NativeHoneycombGeometry.create(
+        "honeycomb" to NativeStaggeredGridGeometry.create(
             itemCount = 30,
             viewportWidthPx = 454,
             viewportHeightPx = viewportHeight,

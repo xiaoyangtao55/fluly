@@ -279,7 +279,7 @@ internal fun DisplaySizePage(
         //
         // 这两项的实现都只看密集网格那条路：「首行额外缩放」只被
         // `nativeDenseGridChildVisual` 读（其余布局连读都不读），底板则是网格格子
-        // 独有的那块 rowBackground。摆在鱼眼组里时，用列表 / 蜂窝 / 心流的人也会看到
+        // 独有的那块 rowBackground。摆在鱼眼组里时，用列表 / 错位蜂窝 / 心流的人也会看到
         // 一个拨了完全没反应的开关 —— 所以按布局收起来，与下面心流那一组同一个规矩。
         if (layoutMode == LayoutMode.Grid) {
             flulySettingsGroup {
@@ -289,7 +289,7 @@ internal fun DisplaySizePage(
                         subtitle = stringResource(R.string.settings_fisheye_top_row_sub),
                         checked = materialHoneycombTopFisheyeEnabled,
                         // 顶部鱼眼是鱼眼的子项：`nativeDenseGridChildVisual` 里
-                        // 顶部带要 `fisheyeEnabled && honeycombTopFisheyeEnabled` 同时成立。
+                        // 顶部带要 `fisheyeEnabled && staggeredGridTopFisheyeEnabled` 同时成立。
                         enabled = appListFisheyeEnabled,
                         onToggle = vm::setMaterialHoneycombTopFisheyeEnabled,
                         scale = itemFisheye(listState, "material_honeycomb_top_fisheye", screenCenterY, screenHeightPx),

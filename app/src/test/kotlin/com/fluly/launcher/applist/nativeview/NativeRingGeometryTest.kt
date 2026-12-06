@@ -25,7 +25,7 @@ class NativeRingGeometryTest {
         deviceShape = if (round) NativeDeviceShape.ROUND else NativeDeviceShape.RECTANGULAR,
         fisheyeEnabled = fisheyeEnabled,
         fisheyeStrength = fisheyeStrength,
-        honeycombFisheyeRangeRows = fisheyeRangeRows,
+        staggeredGridFisheyeRangeRows = fisheyeRangeRows,
         leftSafeInsetPx = leftSafeInsetPx,
     )
 
@@ -66,7 +66,7 @@ class NativeRingGeometryTest {
         assertEquals(100f, rowPitch, 0.001f)
     }
 
-    /** 整张网格纵向居中到 0：首项能滚到屏心，末项也能（与蜂窝 / 心流同一约定）。 */
+    /** 整张网格纵向居中到 0：首项能滚到屏心，末项也能（与错位蜂窝 / 心流同一约定）。 */
     @Test
     fun `the grid is centred so both ends can reach the screen centre`() {
         val geometry = NativeRingGeometry.create(

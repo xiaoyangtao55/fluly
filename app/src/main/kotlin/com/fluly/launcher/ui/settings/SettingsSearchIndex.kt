@@ -28,6 +28,7 @@ internal fun buildSettingsSearchIndex(context: Context): List<SettingsSearchEntr
     return listOf(
     SettingsSearchEntry("APPEARANCE", null, s(R.string.settings_appearance), s(R.string.search_d_appearance), listOf("xsywg", "appearance", "theme", "zhuti", "fengge")),
     SettingsSearchEntry("APPEARANCE", "layout_honeycomb", s(R.string.settings_layout_honeycomb), s(R.string.search_d_layout_honeycomb), listOf("fwbj", "honeycomb", "fengwo")),
+    SettingsSearchEntry("APPEARANCE", "layout_hive", s(R.string.settings_layout_hive), s(R.string.settings_layout_hive_sub), listOf("hxbj", "hive", "huanxing", "huan", "fengwo")),
     SettingsSearchEntry("APPEARANCE", "layout_list", s(R.string.settings_layout_list), s(R.string.search_d_layout_list), listOf("lbbj", "list", "liebiao")),
     SettingsSearchEntry("APPEARANCE", "layout_grid", s(R.string.settings_layout_grid), s(R.string.settings_layout_grid_sub), listOf("wgbj", "grid", "wangge", "miji")),
     SettingsSearchEntry("APPEARANCE", "layout_flow", s(R.string.settings_layout_flow), s(R.string.settings_layout_flow_sub), listOf("xlbj", "flow", "xinliu", "yueya", "crescent")),

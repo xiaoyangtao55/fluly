@@ -17,7 +17,7 @@ enum class NativePressOverlayShape {
     /**
      * 描图标自己的裁剪路径。
      *
-     * 具体是圆还是圆角方由 `effectiveIconShape()` 决定 —— 蜂窝 / 心流 / 星环在那里
+     * 具体是圆还是圆角方由 `effectiveIconShape()` 决定 —— 错位蜂窝 / 心流 / 星环在那里
      * 已经被强制成圆（格子只比圆图标略宽，方角会顶到邻格），所以这里不必再判一次形状。
      */
     ICON_SHAPE,
@@ -35,9 +35,10 @@ fun nativePressOverlayShape(
     rowBackgroundVisible: Boolean,
 ): NativePressOverlayShape = when (presentation) {
     // 这三种的格子只比圆图标略宽，整格高亮会糊满一格、盖住格间空隙。
-    NativeAppListPresentation.HONEYCOMB,
+    NativeAppListPresentation.STAGGERED_GRID,
     NativeAppListPresentation.FLOW,
-    NativeAppListPresentation.RING -> NativePressOverlayShape.ICON_SHAPE
+    NativeAppListPresentation.RING,
+    NativeAppListPresentation.HIVE -> NativePressOverlayShape.ICON_SHAPE
 
     // 密网格的格子明显比图标大，有底板时整格高亮才跟底板对齐；底板被关掉之后
     // 格子里就只剩那个圆图标，此时整格高亮没有对应的实体可描。

@@ -11,6 +11,7 @@ import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.Choreographer
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.HapticFeedbackConstants
 import android.view.ViewConfiguration
@@ -68,6 +69,7 @@ class NativeAppListView @JvmOverloads constructor(
     private val contentVersionGate = NativeAppListContentVersionGate()
     private var currentConfig =
         NativeAppListResolvedConfig.from(NativeAppListConfig())
+
     private var lastSubmittedConfig: NativeAppListConfig? = null
     private var transitionRasterCacheRequested = false
 
@@ -210,6 +212,8 @@ class NativeAppListView @JvmOverloads constructor(
     }
     private var released = false
     private var dragTouchOwned = false
+    /** 环状蜂窝的双指捏合是否正在进行。整个事件流在这一层被接管，不进入 RecyclerView。 */
+    private var hivePinchActive = false
     private var interceptedAction = -1
     private var interceptedEventTime = Long.MIN_VALUE
     /** True until RecyclerView sees the real UP/CANCEL after a drag handoff. */
@@ -228,6 +232,40 @@ class NativeAppListView @JvmOverloads constructor(
     private val legacyPointerVelocity = NativeLegacyPointerVelocityState()
     private var legacyPendingFlingVelocityY: Int? = null
     private var legacyFlingObserved = false
+    /**
+     * 环状蜂窝的双指捏合识别。
+     *
+     * 放在 View 而不是 LayoutManager 里：需要 `Context` 与完整的事件流（`DOWN` 就要
+     * 开始记两指间距），而缩放/平移的数学在 LayoutManager。监听器只做转发。
+     */
+    private val hiveScaleDetector: ScaleGestureDetector by lazy {
+        ScaleGestureDetector(
+            context,
+            object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+                    if (currentConfig.value.presentation != NativeAppListPresentation.HIVE) {
+                        return false
+                    }
+                    beginHivePinch()
+                    return true
+                }
+
+                override fun onScale(detector: ScaleGestureDetector): Boolean {
+                    if (!hivePinchActive) return false
+                    return (layoutManager as? NativeHiveLayoutManager)?.pinchBy(
+                        scaleFactor = detector.scaleFactor,
+                        focusX = detector.focusX,
+                        focusY = detector.focusY,
+                    ) ?: false
+                }
+
+                override fun onScaleEnd(detector: ScaleGestureDetector) {
+                    if (!hivePinchActive) return
+                    (layoutManager as? NativeHiveLayoutManager)?.endPinch()
+                }
+            },
+        )
+    }
     private var draggedSourceKey: AppItemKey? = null
     private var dragOverlayView: NativeAppListRowView? = null
     private var draggedViewTouchOffsetY = 0f
@@ -592,11 +630,20 @@ class NativeAppListView @JvmOverloads constructor(
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (!currentConfig.value.active) return false
         if (dragController.isDragging) return true
+        // 捏合期间表冠不该插进来改平移：两指定着中心，盘面却跟着表冠走，缩放锚点会飘。
+        if (hivePinchActive) return true
         return scrollController.onGenericMotionEvent(event) ||
             super.onGenericMotionEvent(event)
     }
 
     override fun fling(velocityX: Int, velocityY: Int): Boolean {
+        // 环状蜂窝：二维平移的惯性与越界回弹由 LayoutManager 自己的 OverScroller
+        // 驱动。RecyclerView 的 ViewFlinger 按一维 extent 判断该不该停，盘面没有
+        // 可用的 extent，交给它会在第一个轴到边界时把另一个轴也掐断。
+        if (currentConfig.value.presentation == NativeAppListPresentation.HIVE) {
+            val hive = layoutManager as? NativeHiveLayoutManager
+            return hive?.fling(velocityX, velocityY) ?: true
+        }
         val legacyVelocityY = legacyPendingFlingVelocityY
         if (legacyVelocityY != null) {
             legacyFlingObserved = true
@@ -618,6 +665,10 @@ class NativeAppListView @JvmOverloads constructor(
                 // onTouchEvent only runs for self-owned streams, so both used to
                 // drop terminal samples and leak the window forward.
                 springEdgeEffects.beginGesture()
+                hivePinchActive = false
+                if (currentConfig.value.presentation == NativeAppListPresentation.HIVE) {
+                    (layoutManager as? NativeHiveLayoutManager)?.onGestureDown()
+                }
                 // 指示器按下即淡入 —— 不再等「内容真的移动」。已经到顶/到底还在拖的
                 // 时候内容不动，原来那条 onScrolled 触发条件就一次都不成立。
                 if (indicatorCanRun()) applyScrollIndicatorResult(
@@ -630,6 +681,12 @@ class NativeAppListView @JvmOverloads constructor(
                 // boundary so the delayed long-press callback cannot fire later.
                 dragController.onAdditionalPointer()
         }
+        // 捏合识别要先于 super 看到事件：ScaleGestureDetector 需要在 `DOWN` 就记住
+        // 第一根手指，等到拦截住再补喂就已经丢了半段轨迹。
+        val wasPinching = hivePinchActive
+        if (currentConfig.value.presentation == NativeAppListPresentation.HIVE) {
+            hiveScaleDetector.onTouchEvent(event)
+        }
         // Sampled before super: the terminal dispatch below must judge the
         // pull-to-face commit against the state the gesture *arrived* with,
         // not against flags the drag controller just reset while handling it.
@@ -640,9 +697,20 @@ class NativeAppListView @JvmOverloads constructor(
             event.actionMasked == MotionEvent.ACTION_CANCEL
         ) {
             val canCommitFace =
-                event.actionMasked == MotionEvent.ACTION_UP && !ownedBeforeTerminal
+                event.actionMasked == MotionEvent.ACTION_UP && !ownedBeforeTerminal && !wasPinching
             if (springEdgeEffects.endGesture(terminalUp = canCommitFace)) {
                 onScrollToTop?.invoke()
+            }
+            // 环状蜂窝：松手若没甩起来（速度不够、RecyclerView 没调 fling），且盘面
+            // 被拖出了边界，就弹回来。拖拽 / 点击不涉及平移，`canCommitFace` 已经排除了
+            // 拖拽，点击时 pan 本来也在界内，这里只是一次常数级判断。
+            if (
+                canCommitFace &&
+                !hivePinchActive &&
+                currentConfig.value.presentation == NativeAppListPresentation.HIVE
+            ) {
+                val hive = layoutManager as? NativeHiveLayoutManager
+                if (hive != null && !hive.consumedByFling()) hive.settle()
             }
             // 松手把指示器的保持窗口重新起算：延迟是「松手之后」的，不是「内容最后
             // 一次移动之后」的。
@@ -679,6 +747,7 @@ class NativeAppListView @JvmOverloads constructor(
             -> {
                 super.onInterceptTouchEvent(event)
                 springEdgeEffects.endGesture(terminalUp = false)
+                hivePinchActive = false
                 dragController.finishAdditionalPointer()
                 resetLegacyEdgeGesture()
                 clearGlidePressed()
@@ -693,10 +762,39 @@ class NativeAppListView @JvmOverloads constructor(
         return false
     }
 
+    /**
+     * 接管双指捏合。
+     *
+     * 一旦捏合开始，整个事件流不再交给 RecyclerView：它只认一个「滚动指针」，第二个
+     * 手指按下时会把正在拖的那个换成新指针，盘面会先被两指中点拽一下、再进缩放。这里
+     * 在 `ACTION_POINTER_DOWN` 就拦截，子项收到 CANCEL（长按菜单不会在缩放手势中途弹出）。
+     */
+    private fun beginHivePinch() {
+        if (hivePinchActive) return
+        hivePinchActive = true
+        // 拖拽 / 惯性 / 回弹全部让位：捏合期间盘面只跟两指。
+        cancelActiveDrag()
+        stopScroll()
+        (layoutManager as? NativeHiveLayoutManager)?.onGestureDown()
+        parent?.requestDisallowInterceptTouchEvent(true)
+    }
+
+    /** 捏合结束：把真正的 UP/CANCEL 补给 RecyclerView，清掉这次手势的锚点。 */
+    private fun finishHivePinch(event: MotionEvent) {
+        if (!hivePinchActive) return
+        hivePinchActive = false
+        // RecyclerView 从没收到 POINTER_DOWN 之后的样本，直接把终态交给拦截器收尾。
+        finishRecyclerGesture(event)
+        dragController.finishAdditionalPointer()
+        clearGesturePointer()
+        parent?.requestDisallowInterceptTouchEvent(false)
+    }
+
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
         indicatorFocusLost = !hasWindowFocus
         if (!hasWindowFocus) {
+            hivePinchActive = false
             cancelActiveDrag()
             finishOwnedTouch(scheduleMotionBlurRestore = false)
             clearGesturePointer()
@@ -713,6 +811,7 @@ class NativeAppListView @JvmOverloads constructor(
         // re-attach; the stable-key guard prevents touching a recycled View.
         completePendingFolderRemovalVisuals(accepted = false)
         cancelActiveDrag()
+        hivePinchActive = false
         cancelDragPreviewAnimations()
         clearDragPreviewTranslations(animate = false)
         folderCandidateKey = null
@@ -732,6 +831,17 @@ class NativeAppListView @JvmOverloads constructor(
         if (released || !currentConfig.value.active) return false
         updateGesturePointer(event)
         prepareLegacyEdgePointer(event)
+        if (hivePinchActive) return true
+        if (
+            currentConfig.value.presentation == NativeAppListPresentation.HIVE &&
+            event.actionMasked == MotionEvent.ACTION_POINTER_DOWN &&
+            event.pointerCount >= 2
+        ) {
+            // 第二根手指落下即接管：再等 ScaleGestureDetector 的 slop 判定，RecyclerView
+            // 会先把盘面按两指中点拽一段，缩放一开始就带着一段假位移。
+            beginHivePinch()
+            return true
+        }
         if (dragTouchOwned) return true
 
         val dragConsumed = when (event.actionMasked) {
@@ -819,6 +929,17 @@ class NativeAppListView @JvmOverloads constructor(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         prepareLegacyEdgePointer(event)
+        if (hivePinchActive) {
+            // 捏合期间整个流由这里接管：缩放事件已经在 dispatchTouchEvent 里喂给识别器，
+            // 这里只负责「别让 RecyclerView/子项看到」，以及收尾时把手势状态关掉。
+            if (
+                event.actionMasked == MotionEvent.ACTION_UP ||
+                event.actionMasked == MotionEvent.ACTION_CANCEL
+            ) {
+                finishHivePinch(event)
+            }
+            return true
+        }
         val alreadyHandled =
             event.actionMasked == interceptedAction &&
                 event.eventTime == interceptedEventTime
@@ -1299,6 +1420,7 @@ class NativeAppListView @JvmOverloads constructor(
         if (released) return
         completePendingFolderRemovalVisuals(accepted = false)
         cancelActiveDrag()
+        hivePinchActive = false
         cancelDragSettle(removeOverlay = true)
         cancelDragPreviewAnimations()
         dragPreviewOriginalOrder = emptyList()
@@ -1546,8 +1668,8 @@ class NativeAppListView @JvmOverloads constructor(
         val config = currentConfig.value
         val distance = when (config.presentation) {
             NativeAppListPresentation.LINEAR -> config.rowHeightPx.toFloat()
-            NativeAppListPresentation.HONEYCOMB ->
-                config.honeycombCellSizePx.takeIf { it > 0f }
+            NativeAppListPresentation.STAGGERED_GRID ->
+                config.staggeredGridCellSizePx.takeIf { it > 0f }
                     ?: config.iconSizePx.toFloat()
             NativeAppListPresentation.FLOW ->
                 config.flowCellSizePx.takeIf { it > 0f }
@@ -1555,6 +1677,8 @@ class NativeAppListView @JvmOverloads constructor(
             NativeAppListPresentation.RING ->
                 config.ringCellSizePx.takeIf { it > 0f }
                     ?: config.iconSizePx.toFloat()
+            // 环状蜂窝没有行列，预览位移按一个格距估算；真正的落点由环形几何决定。
+            NativeAppListPresentation.HIVE -> config.iconSizePx.toFloat()
             NativeAppListPresentation.DENSE_GRID ->
                 config.denseGridMinimumItemHeightPx
                     .coerceAtLeast(config.iconSizePx.toFloat())
@@ -1563,13 +1687,15 @@ class NativeAppListView @JvmOverloads constructor(
         // 同时含行与列：以前一律折算成纯纵向位移，星环/网格上「往右挪一格」的目标
         // 会被摆到正下方一格 —— 预览位移方向错了，观感就是图标乱跳、赖在原地。
         // 按列数拆成 行差×列差，列差走横向；LINEAR 单列，行为与从前一致。
-        // （蜂窝的宽窄行不是严格网格，这里的拆法是近似，但恒优于只走纵向。）
+        // （错位蜂窝的宽窄行不是严格网格，这里的拆法是近似，但恒优于只走纵向。）
         val columns = when (config.presentation) {
             NativeAppListPresentation.LINEAR -> 1
-            NativeAppListPresentation.HONEYCOMB ->
-                config.honeycombNarrowColumns.coerceAtLeast(1)
+            NativeAppListPresentation.STAGGERED_GRID ->
+                config.staggeredGridNarrowColumns.coerceAtLeast(1)
             NativeAppListPresentation.FLOW -> config.flowColumns.coerceAtLeast(1)
-            NativeAppListPresentation.RING -> config.honeycombNarrowColumns.coerceAtLeast(1)
+            NativeAppListPresentation.RING -> config.staggeredGridNarrowColumns.coerceAtLeast(1)
+            // 环状蜂窝是二维排布，没有「列」这个概念；拖拽预览只做纵向近似。
+            NativeAppListPresentation.HIVE -> 1
             NativeAppListPresentation.DENSE_GRID -> config.denseGridColumns.coerceAtLeast(1)
         }
         val rowDelta = positionDelta.floorDiv(columns)
@@ -2752,8 +2878,8 @@ private fun hasDifferentLayoutGeometry(
         current.rowPaddingTopPx != next.rowPaddingTopPx ||
         current.rowPaddingEndPx != next.rowPaddingEndPx ||
         current.rowPaddingBottomPx != next.rowPaddingBottomPx ||
-        current.honeycombCellSizePx != next.honeycombCellSizePx ||
-        current.honeycombNarrowColumns != next.honeycombNarrowColumns ||
+        current.staggeredGridCellSizePx != next.staggeredGridCellSizePx ||
+        current.staggeredGridNarrowColumns != next.staggeredGridNarrowColumns ||
         current.denseGridColumns != next.denseGridColumns ||
         current.denseGridHorizontalPaddingPx != next.denseGridHorizontalPaddingPx ||
         current.denseGridItemSpacingPx != next.denseGridItemSpacingPx ||

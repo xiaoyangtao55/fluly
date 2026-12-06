@@ -54,7 +54,7 @@ class FlulyLayoutProfileTest {
     @Test
     fun `built-in defaults match the pre-profile flat preference defaults`() {
         // 没动过设置的用户升级上来观感必须一个像素不变。
-        val honeycomb = FlulyLayoutProfiles.Honeycomb
+        val honeycomb = FlulyLayoutProfiles.StaggeredGrid
         assertTrue(honeycomb.fisheyeEnabled)
         assertFalse(honeycomb.topRowExtraFisheyeEnabled)
         assertTrue(honeycomb.edgeSpacingCompressionEnabled)
@@ -63,7 +63,7 @@ class FlulyLayoutProfileTest {
         assertEquals(0, honeycomb.leftSafeInsetPercent)
         assertEquals(3, honeycomb.narrowColumns)
         assertEquals(100, honeycomb.appListScalePercent)
-        // 蜂窝 / 网格 / 列表三档除了 id、名字、布局之外逐位相同。
+        // 错位蜂窝 / 网格 / 列表三档除了 id、名字、布局之外逐位相同。
         listOf(FlulyLayoutProfiles.Grid, FlulyLayoutProfiles.List).forEach { preset ->
             assertEquals(
                 honeycomb.copy(id = preset.id, name = preset.name, layoutMode = preset.layoutMode),
@@ -79,7 +79,7 @@ class FlulyLayoutProfileTest {
         assertEquals(FlowCrescentDirection.Right, FlulyLayoutProfiles.Flow.crescentDirection)
         // 其他布局默认不鼓 —— 月牙是心流专属。
         listOf(
-            FlulyLayoutProfiles.Honeycomb,
+            FlulyLayoutProfiles.StaggeredGrid,
             FlulyLayoutProfiles.Grid,
             FlulyLayoutProfiles.List,
         ).forEach { preset ->
@@ -89,7 +89,7 @@ class FlulyLayoutProfileTest {
 
     @Test
     fun `requireValid rejects out of range values`() {
-        val base = FlulyLayoutProfiles.Honeycomb
+        val base = FlulyLayoutProfiles.StaggeredGrid
         assertThrows { base.copy(fisheyeRangeRows = 0).requireValid() }
         assertThrows { base.copy(fisheyeRangeRows = 9).requireValid() }
         assertThrows { base.copy(fisheyeStrengthPercent = -1).requireValid() }
@@ -236,8 +236,8 @@ class FlulyLayoutProfileTest {
         )
         // 空库也要给得出东西。
         assertEquals(
-            FlulyLayoutProfiles.Honeycomb,
-            FlulyLayoutProfiles.resolve(null, LayoutMode.Honeycomb, emptyList()),
+            FlulyLayoutProfiles.StaggeredGrid,
+            FlulyLayoutProfiles.resolve(null, LayoutMode.StaggeredGrid, emptyList()),
         )
     }
 
@@ -245,7 +245,7 @@ class FlulyLayoutProfileTest {
     fun `resolve prefers a surviving custom profile over a cross-layout preset`() {
         // 默认档被外部编辑删掉、只剩一份自定义档时，仍要给出同布局那一份。
         val custom = FlulyLayoutProfiles.Flow.customCopy(customName = "仅剩这份")
-        val library = listOf(FlulyLayoutProfiles.Honeycomb, custom)
+        val library = listOf(FlulyLayoutProfiles.StaggeredGrid, custom)
         assertEquals(
             custom,
             FlulyLayoutProfiles.resolve("custom:gone", LayoutMode.Flow, library),
@@ -255,7 +255,7 @@ class FlulyLayoutProfileTest {
     @Test
     fun `withMissingBuiltIns tops up only what is missing`() {
         val partial = listOf(
-            FlulyLayoutProfiles.Honeycomb.copy(fisheyeStrengthPercent = 42),
+            FlulyLayoutProfiles.StaggeredGrid.copy(fisheyeStrengthPercent = 42),
             FlulyLayoutProfiles.Grid,
         )
         val topped = FlulyLayoutProfiles.withMissingBuiltIns(partial)
@@ -263,7 +263,7 @@ class FlulyLayoutProfileTest {
         // 已有的那份不能被出厂值盖掉 —— 否则用户的调参在补齐时静默丢失。
         assertEquals(
             42,
-            topped.first { it.id == FlulyLayoutProfiles.HONEYCOMB_ID }.fisheyeStrengthPercent,
+            topped.first { it.id == FlulyLayoutProfiles.STAGGERED_GRID_ID }.fisheyeStrengthPercent,
         )
         assertNotNull(topped.firstOrNull { it.id == FlulyLayoutProfiles.FLOW_ID })
         assertNotNull(topped.firstOrNull { it.id == FlulyLayoutProfiles.LIST_ID })
@@ -274,7 +274,7 @@ class FlulyLayoutProfileTest {
 
     @Test
     fun `only preset ids count as built-in`() {
-        assertTrue(FlulyLayoutProfiles.isBuiltIn(FlulyLayoutProfiles.HONEYCOMB_ID))
+        assertTrue(FlulyLayoutProfiles.isBuiltIn(FlulyLayoutProfiles.STAGGERED_GRID_ID))
         assertTrue(FlulyLayoutProfiles.isBuiltIn(FlulyLayoutProfiles.FLOW_ID))
         assertFalse(FlulyLayoutProfiles.isBuiltIn("custom:whatever"))
         assertFalse(FlulyLayoutProfiles.isBuiltIn(""))

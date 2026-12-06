@@ -176,6 +176,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
          */
         val KEY_HOME_INTENT_OPENS_APP_LIST = booleanPreferencesKey("home_intent_opens_app_list")
         val KEY_APP_ORDER = stringPreferencesKey("app_order")
+        /**
+         * `honeycomb_*` 一族键名保持不动：它们是落盘的字符串，改了等于把老用户的调参清空。
+         * 布局本身已改名「错位错位蜂窝」（`LayoutMode.StaggeredGrid`），键名不再跟着改。
+         */
         val KEY_HONEYCOMB_COLS = intPreferencesKey("honeycomb_cols")
         val KEY_HONEYCOMB_TOP_BLUR = intPreferencesKey("honeycomb_top_blur")
         val KEY_HONEYCOMB_BOTTOM_BLUR = intPreferencesKey("honeycomb_bottom_blur")
@@ -394,7 +398,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _launcherInteractive = MutableStateFlow(true)
     val launcherInteractive: StateFlow<Boolean> = _launcherInteractive.asStateFlow()
 
-    private val _layoutMode = MutableStateFlow(LayoutMode.Honeycomb)
+    private val _layoutMode = MutableStateFlow(LayoutMode.StaggeredGrid)
     val layoutMode: StateFlow<LayoutMode> = _layoutMode.asStateFlow()
     private val _themeMode = repositories.sharedState.themeMode
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
@@ -542,7 +546,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val layoutProfiles: StateFlow<List<FlulyLayoutProfile>> = _layoutProfiles.asStateFlow()
     private var activeLayoutProfileIds: Map<LayoutMode, String> =
         FlulyLayoutProfiles.builtIns.associate { it.layoutMode to it.id }
-    private val _activeLayoutProfile = MutableStateFlow(FlulyLayoutProfiles.Honeycomb)
+    private val _activeLayoutProfile = MutableStateFlow(FlulyLayoutProfiles.StaggeredGrid)
     val activeLayoutProfile: StateFlow<FlulyLayoutProfile> = _activeLayoutProfile.asStateFlow()
     /** 心流月牙弧度（占上限鼓出量的百分比）。投影自当前档案。 */
     private val _appListFlowCrescentBulgePercent =
@@ -894,12 +898,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch(Dispatchers.IO) {
             store.data.collect { prefs ->
                 val loadedLayout = prefs[KEY_LAYOUT]?.let {
+                    // 旧值 `"Honeycomb"` 落这里：枚举改名后 valueOf 抛异常，兜底恰好就是同一个
+                    // 布局的新名字，所以老配置不需要迁移逻辑。
                     try {
                         LayoutMode.valueOf(it)
                     } catch (_: Exception) {
-                        LayoutMode.Honeycomb
+                        LayoutMode.StaggeredGrid
                     }
-                } ?: LayoutMode.Honeycomb
+                } ?: LayoutMode.StaggeredGrid
                 if (_layoutMode.value != loadedLayout) _layoutMode.value = loadedLayout
 
                 // 默认深色（老师定）：手表多为 OLED，深色既省电又是三套风格的基准观感
@@ -3734,7 +3740,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun resetSettings() {
         val defaultBlurEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-        _layoutMode.value = LayoutMode.Honeycomb
+        _layoutMode.value = LayoutMode.StaggeredGrid
         _uiStyle.value = DEFAULT_UI_STYLE
         // 重置回默认档 = 柔和。
         _activeMotionProfile.value = FlulyMotionProfiles.Gentle
@@ -3851,7 +3857,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         )
         persist {
             store.edit {
-                it[KEY_LAYOUT] = LayoutMode.Honeycomb.name
+                it[KEY_LAYOUT] = LayoutMode.StaggeredGrid.name
                 it[KEY_UI_STYLE] = DEFAULT_UI_STYLE.name
                 it[KEY_SIDE_SCREEN_ENABLED] = true
                 it[KEY_SIDE_SCREEN_SHORTCUT_ROWS] = 2

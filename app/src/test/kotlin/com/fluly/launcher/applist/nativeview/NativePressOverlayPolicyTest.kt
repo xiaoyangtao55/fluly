@@ -67,14 +67,14 @@ class NativePressOverlayPolicyTest {
     }
 
     /**
-     * 蜂窝 / 心流 / 星环永远描图标，且不受底板影响。
+     * 错位蜂窝 / 心流 / 星环永远描图标，且不受底板影响。
      *
      * 这三种的格子只比圆图标略宽，整格高亮会糊满一格、盖掉格间空隙。
      */
     @Test
     fun `compact layouts always trace the icon regardless of the plate`() {
         listOf(
-            NativeAppListPresentation.HONEYCOMB,
+            NativeAppListPresentation.STAGGERED_GRID,
             NativeAppListPresentation.FLOW,
             NativeAppListPresentation.RING,
         ).forEach { presentation ->

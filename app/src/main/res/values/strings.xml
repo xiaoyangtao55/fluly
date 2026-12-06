@@ -580,8 +580,10 @@
 
     <!-- 外观页补充 -->
     <string name="settings_section_layout">布局</string>
-    <string name="settings_layout_honeycomb">蜂窝布局</string>
-    <string name="settings_layout_honeycomb_sub">Apple Watch 风格</string>
+    <string name="settings_layout_honeycomb">错位蜂窝</string>
+    <string name="settings_layout_honeycomb_sub">行列错开，可上下滚动</string>
+    <string name="settings_layout_hive">环形蜂窝</string>
+    <string name="settings_layout_hive_sub">中心向外，一屏总览</string>
     <string name="settings_layout_list">列表布局</string>
     <string name="settings_layout_list_sub">经典纵向列表</string>
     <string name="settings_layout_grid">网格布局</string>

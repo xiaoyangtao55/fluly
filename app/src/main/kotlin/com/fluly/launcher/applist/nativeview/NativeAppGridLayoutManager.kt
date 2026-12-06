@@ -86,6 +86,12 @@ internal abstract class NativeAppGridLayoutManager(
 
     protected fun currentGeometryOrNull(): NativeAppGridGeometry? = geometry
 
+    /**
+     * 宿主 RecyclerView。二维平移的子类要自己驱动 `OverScroller`（惯性、回弹），
+     * 需要它来 `postOnAnimation` 与取 `Context`。
+     */
+    protected fun attachedRecyclerViewOrNull(): RecyclerView? = attachedRecyclerView
+
     protected fun currentScrollOffsetPx(): Float = scrollOffsetPx
 
     /** Offset corresponding to the integer coordinate currently rendered on children. */
@@ -262,7 +268,14 @@ internal abstract class NativeAppGridLayoutManager(
         geometryDirty = true
     }
 
-    private fun ensureGeometry(itemCount: Int): NativeAppGridGeometry {
+    /**
+     * Resolves (and, when the config or viewport changed, rebuilds) the geometry.
+     *
+     * Exposed to subclasses so a strategy that owns its own two-dimensional offset
+     * can keep the same lifecycle guarantees while overriding the scroll axis —
+     * the hornet nests' pan is not expressible through `scrollOffsetPx`.
+     */
+    protected fun ensureGeometry(itemCount: Int): NativeAppGridGeometry {
         val config = configProvider()
         if (
             geometryDirty ||

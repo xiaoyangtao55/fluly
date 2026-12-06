@@ -57,7 +57,7 @@ class NativePullToFaceStateTest {
         assertEquals(
             160f,
             nativeOverscrollLimitPx(
-                presentation = NativeAppListPresentation.HONEYCOMB,
+                presentation = NativeAppListPresentation.STAGGERED_GRID,
                 viewportHeightPx = 320,
                 density = 2f,
             ),
@@ -78,7 +78,7 @@ class NativePullToFaceStateTest {
     fun `apple honeycomb keeps the legacy twenty eight percent edge damping`() {
         assertEquals(
             28f,
-            nativeOverscrollDragDelta(NativeAppListPresentation.HONEYCOMB, 100f),
+            nativeOverscrollDragDelta(NativeAppListPresentation.STAGGERED_GRID, 100f),
             0f,
         )
         assertEquals(

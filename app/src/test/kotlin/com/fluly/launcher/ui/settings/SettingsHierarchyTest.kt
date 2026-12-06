@@ -171,6 +171,7 @@ class SettingsHierarchyTest {
                 // 布局
                 "layout_header",
                 "layout_honeycomb", "layout_list", "layout_grid", "layout_flow", "layout_ring",
+                "layout_hive",
                 // 显示
                 "display_header",
                 "app_list_background_entry", "display_size_menu",

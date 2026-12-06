@@ -4,7 +4,7 @@ import kotlin.math.sqrt
 import kotlin.math.ceil
 import kotlin.math.floor
 
-internal data class NativeHoneycombPlacement(
+internal data class NativeStaggeredGridPlacement(
     val position: Int,
     val row: Int,
     val column: Int,
@@ -13,14 +13,14 @@ internal data class NativeHoneycombPlacement(
     val centerY: Float,
 )
 
-internal class NativeHoneycombGeometry private constructor(
+internal class NativeStaggeredGridGeometry private constructor(
     override val viewportHeightPx: Int,
     val iconSizePx: Float,
-    val placements: List<NativeHoneycombPlacement>,
+    val placements: List<NativeStaggeredGridPlacement>,
     override val minimumScrollOffsetPx: Float,
     override val maximumScrollOffsetPx: Float,
 ) : NativeAppGridGeometry {
-    fun withScrollBounds(bounds: Pair<Float, Float>) = NativeHoneycombGeometry(
+    fun withScrollBounds(bounds: Pair<Float, Float>) = NativeStaggeredGridGeometry(
         viewportHeightPx, iconSizePx, placements, bounds.first, bounds.second,
     )
 
@@ -124,7 +124,7 @@ internal class NativeHoneycombGeometry private constructor(
             edgePaddingPx: Float = 0f,
             /** false = 贴边对齐（首行贴顶、末行贴底），true = 既有居中。 */
             centerAligned: Boolean = true,
-        ): NativeHoneycombGeometry {
+        ): NativeStaggeredGridGeometry {
             require(itemCount >= 0)
             require(viewportWidthPx > 0 && viewportHeightPx > 0)
             require(iconSizePx.isFinite() && iconSizePx > 0f)
@@ -138,7 +138,7 @@ internal class NativeHoneycombGeometry private constructor(
             val narrow = narrowColumns.coerceAtLeast(1)
             val wide = narrow + 1
             val rowHeight = cellSizePx * sqrt(3f) / 2f
-            val mutable = ArrayList<NativeHoneycombPlacement>(itemCount)
+            val mutable = ArrayList<NativeStaggeredGridPlacement>(itemCount)
             var position = 0
             var row = 0
             while (position < itemCount) {
@@ -146,7 +146,7 @@ internal class NativeHoneycombGeometry private constructor(
                 val itemsInRow = minOf(columns, itemCount - position)
                 val fullRowWidth = (columns - 1) * cellSizePx
                 repeat(itemsInRow) { column ->
-                    mutable += NativeHoneycombPlacement(
+                    mutable += NativeStaggeredGridPlacement(
                         position = position++,
                         row = row,
                         column = column,
@@ -172,7 +172,7 @@ internal class NativeHoneycombGeometry private constructor(
                 edgePaddingPx = edgePaddingPx,
                 centerAligned = centerAligned,
             )
-            return NativeHoneycombGeometry(
+            return NativeStaggeredGridGeometry(
                 viewportHeightPx = viewportHeightPx,
                 iconSizePx = iconSizePx,
                 placements = placements,

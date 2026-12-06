@@ -40,10 +40,11 @@ internal class NativeDragPolicyProfiles(
     fun forPresentation(presentation: NativeAppListPresentation): NativeDragPolicy =
         when (presentation) {
             NativeAppListPresentation.LINEAR -> linear
-            NativeAppListPresentation.HONEYCOMB,
+            NativeAppListPresentation.STAGGERED_GRID,
             NativeAppListPresentation.DENSE_GRID,
             NativeAppListPresentation.FLOW,
             NativeAppListPresentation.RING,
+            NativeAppListPresentation.HIVE,
             -> spatial
         }
 }

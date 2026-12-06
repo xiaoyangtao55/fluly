@@ -15,7 +15,7 @@ class NativeAppListPerformancePolicyTest {
             },
         )
         assertFalse(
-            NativeHoneycombLayoutManager::class.java.declaredClasses.any {
+            NativeStaggeredGridLayoutManager::class.java.declaredClasses.any {
                 it.simpleName == "GeometryKey"
             },
         )
@@ -68,7 +68,7 @@ class NativeAppListPerformancePolicyTest {
             densePlacements.readCount <= 64,
         )
 
-        val honeycombBase = NativeHoneycombGeometry.create(
+        val honeycombBase = NativeStaggeredGridGeometry.create(
             itemCount = itemCount,
             viewportWidthPx = 320,
             viewportHeightPx = 320,
@@ -77,7 +77,7 @@ class NativeAppListPerformancePolicyTest {
             iconSizePx = 64f,
         )
         val honeycombPlacements = CountingAccessList(honeycombBase.placements)
-        val honeycomb = NativeHoneycombGeometry::class.java.declaredConstructors
+        val honeycomb = NativeStaggeredGridGeometry::class.java.declaredConstructors
             .single { it.parameterCount == 5 }
             .apply { isAccessible = true }
             .newInstance(
@@ -86,7 +86,7 @@ class NativeAppListPerformancePolicyTest {
                 honeycombPlacements,
                 honeycombBase.minimumScrollOffsetPx,
                 honeycombBase.maximumScrollOffsetPx,
-            ) as NativeHoneycombGeometry
+            ) as NativeStaggeredGridGeometry
         val honeycombBounds = IntArray(2)
 
         honeycomb.visiblePositionBounds(
@@ -115,7 +115,7 @@ class NativeAppListPerformancePolicyTest {
             itemAspectRatio = 0.92f,
             minimumItemHeightPx = 48f,
         )
-        val honeycomb = NativeHoneycombGeometry.create(
+        val honeycomb = NativeStaggeredGridGeometry.create(
             itemCount = 137,
             viewportWidthPx = 320,
             viewportHeightPx = 320,
@@ -149,18 +149,18 @@ class NativeAppListPerformancePolicyTest {
     @Test
     fun onlyLinearLayoutUsesTheRecyclerHostChildVisualPass() {
         assertTrue(usesHostChildVisualPass(LinearNativeAppListLayoutStrategy))
-        assertFalse(usesHostChildVisualPass(HoneycombNativeAppListLayoutStrategy))
+        assertFalse(usesHostChildVisualPass(StaggeredGridNativeAppListLayoutStrategy))
         assertFalse(usesHostChildVisualPass(DenseGridNativeAppListLayoutStrategy))
     }
 
     @Test
     fun honeycombVisualDoesNotApplyTheRemovedFastFlowDisplacement() {
         val config = NativeAppListConfig(
-            presentation = NativeAppListPresentation.HONEYCOMB,
+            presentation = NativeAppListPresentation.STAGGERED_GRID,
         )
 
-        val upper = nativeHoneycombChildVisual(200f, 100f, 400f, 400f, config)
-        val lower = nativeHoneycombChildVisual(200f, 300f, 400f, 400f, config)
+        val upper = nativeStaggeredGridChildVisual(200f, 100f, 400f, 400f, config)
+        val lower = nativeStaggeredGridChildVisual(200f, 300f, 400f, 400f, config)
 
         assertEquals(0f, upper.translationY, 0.001f)
         assertEquals(0f, lower.translationY, 0.001f)
@@ -177,14 +177,14 @@ class NativeAppListPerformancePolicyTest {
     @Test
     fun honeycombVisualCombinesRadialFisheyeAndEdgeCompression() {
         val config = NativeAppListConfig(
-            presentation = NativeAppListPresentation.HONEYCOMB,
+            presentation = NativeAppListPresentation.STAGGERED_GRID,
             fisheyeEnabled = true,
             fisheyeStrength = 1f,
-            honeycombFisheyeRangeRows = 2,
+            staggeredGridFisheyeRangeRows = 2,
             edgeSpacingCompressionEnabled = true,
         )
-        val center = nativeHoneycombChildVisual(160f, 160f, 320f, 320f, config)
-        val edge = nativeHoneycombChildVisual(260f, 20f, 320f, 320f, config)
+        val center = nativeStaggeredGridChildVisual(160f, 160f, 320f, 320f, config)
+        val edge = nativeStaggeredGridChildVisual(260f, 20f, 320f, 320f, config)
 
         assertEquals(1f, center.scale, 0f)
         assertEquals(1f, center.alpha, 0f)
@@ -213,10 +213,10 @@ class NativeAppListPerformancePolicyTest {
             presentation = NativeAppListPresentation.FLOW,
             fisheyeEnabled = true,
             fisheyeStrength = 1f,
-            honeycombFisheyeRangeRows = 2,
+            staggeredGridFisheyeRangeRows = 2,
         )
         // 同一 centerY、横坐标差 120px：垂直单轴下必须给出同一份结果。
-        val left = nativeHoneycombChildVisual(
+        val left = nativeStaggeredGridChildVisual(
             centerX = 40f,
             centerY = 160f,
             viewportWidth = 320f,
@@ -224,7 +224,7 @@ class NativeAppListPerformancePolicyTest {
             config = config,
             verticalOnlyFisheye = true,
         )
-        val right = nativeHoneycombChildVisual(
+        val right = nativeStaggeredGridChildVisual(
             centerX = 160f,
             centerY = 160f,
             viewportWidth = 320f,
@@ -239,7 +239,7 @@ class NativeAppListPerformancePolicyTest {
         assertEquals(1f, left.scale, 0f)
 
         // 缩放本身保留：离垂直中心越远仍然越小（老师要的鱼眼效果）。
-        val verticalEdge = nativeHoneycombChildVisual(
+        val verticalEdge = nativeStaggeredGridChildVisual(
             centerX = 40f,
             centerY = 20f,
             viewportWidth = 320f,
@@ -250,17 +250,17 @@ class NativeAppListPerformancePolicyTest {
         assertTrue(verticalEdge.scale < left.scale)
     }
 
-    /** 蜂窝仍然走二维半径 —— 上面那条只改心流，不能顺手改掉蜂窝的鱼眼。 */
+    /** 错位蜂窝仍然走二维半径 —— 上面那条只改心流，不能顺手改掉错位蜂窝的鱼眼。 */
     @Test
     fun honeycombKeepsTheRadialFisheyeWhenVerticalOnlyIsNotRequested() {
         val config = NativeAppListConfig(
-            presentation = NativeAppListPresentation.HONEYCOMB,
+            presentation = NativeAppListPresentation.STAGGERED_GRID,
             fisheyeEnabled = true,
             fisheyeStrength = 1f,
-            honeycombFisheyeRangeRows = 2,
+            staggeredGridFisheyeRangeRows = 2,
         )
-        val center = nativeHoneycombChildVisual(160f, 160f, 320f, 320f, config)
-        val horizontallyOffset = nativeHoneycombChildVisual(40f, 160f, 320f, 320f, config)
+        val center = nativeStaggeredGridChildVisual(160f, 160f, 320f, 320f, config)
+        val horizontallyOffset = nativeStaggeredGridChildVisual(40f, 160f, 320f, 320f, config)
 
         assertTrue(horizontallyOffset.scale < center.scale)
     }
@@ -268,13 +268,13 @@ class NativeAppListPerformancePolicyTest {
     @Test
     fun honeycombHotPathReusesTheCallerOwnedVisualResult() {        val scratch = NativeSpatialChildVisual()
 
-        val result = nativeHoneycombChildVisual(
+        val result = nativeStaggeredGridChildVisual(
             centerX = 160f,
             centerY = 24f,
             viewportWidth = 320f,
             viewportHeight = 320f,
             config = NativeAppListConfig(
-                presentation = NativeAppListPresentation.HONEYCOMB,
+                presentation = NativeAppListPresentation.STAGGERED_GRID,
                 fisheyeEnabled = true,
             ),
             output = scratch,
@@ -287,8 +287,8 @@ class NativeAppListPerformancePolicyTest {
     @Test
     fun spatialReorderRadiusKeepsAppleHoneycombBoundedButDenseGridNearest() {
         val honeycomb = NativeAppListConfig(
-            presentation = NativeAppListPresentation.HONEYCOMB,
-            honeycombCellSizePx = 72f,
+            presentation = NativeAppListPresentation.STAGGERED_GRID,
+            staggeredGridCellSizePx = 72f,
         )
         val dense = NativeAppListConfig(
             presentation = NativeAppListPresentation.DENSE_GRID,
@@ -308,7 +308,7 @@ class NativeAppListPerformancePolicyTest {
             denseGridColumns = 5,
             fisheyeEnabled = true,
             fisheyeStrength = 1f,
-            honeycombFisheyeRangeRows = 4,
+            staggeredGridFisheyeRangeRows = 4,
             edgeSpacingCompressionEnabled = true,
         )
 
@@ -540,8 +540,8 @@ class NativeAppListPerformancePolicyTest {
             hasDifferentNativeRowRendering(
                 baseline,
                 baseline.copy(
-                    presentation = NativeAppListPresentation.HONEYCOMB,
-                    honeycombCellSizePx = 72f,
+                    presentation = NativeAppListPresentation.STAGGERED_GRID,
+                    staggeredGridCellSizePx = 72f,
                 ),
             ),
         )

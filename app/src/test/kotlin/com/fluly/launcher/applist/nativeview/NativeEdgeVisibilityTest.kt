@@ -16,14 +16,14 @@ class NativeEdgeVisibilityTest {
     @Test
     fun roundHoneycombKeepsSmallIconsAtBothEndsReachable() {
         val config = NativeAppListConfig(
-            presentation = NativeAppListPresentation.HONEYCOMB, deviceShape = NativeDeviceShape.ROUND,
-            honeycombNarrowColumns = 10, honeycombCellSizePx = 42.84f, iconSizePx = 42,
+            presentation = NativeAppListPresentation.STAGGERED_GRID, deviceShape = NativeDeviceShape.ROUND,
+            staggeredGridNarrowColumns = 10, staggeredGridCellSizePx = 42.84f, iconSizePx = 42,
             fisheyeEnabled = false, edgeAlignEnabled = true, edgeAlignPaddingPx = 36f,
             entryMotionEnabled = false,
         )
-        val grid = geometry(NativeHoneycombLayoutManager { config }, config, 100)
+        val grid = geometry(NativeStaggeredGridLayoutManager { config }, config, 100)
         assertEndRowsVisible(grid, config, 42f) { x, y ->
-            nativeHoneycombChildVisual(x, y, 454f, 454f, config)
+            nativeStaggeredGridChildVisual(x, y, 454f, 454f, config)
         }
     }
 
@@ -84,7 +84,7 @@ class NativeEdgeVisibilityTest {
                         count - 1 to geometry.minimumScrollOffsetPx)) {
                         val flow = geometry as NativeFlowGeometry
                         val y = flow.screenCenterY(position, scroll)
-                        val visual = nativeHoneycombChildVisual(flow.centerX(position), y, 454f, 454f,
+                        val visual = nativeStaggeredGridChildVisual(flow.centerX(position), y, 454f, 454f,
                             config, verticalOnlyFisheye = true)
                         val x = flow.centerX(position) + visual.translationX + nativeFlowCrescentTranslationX(
                             flow.crescentBulgePx, flow.crescentToRight, y, 454f)
@@ -103,7 +103,7 @@ class NativeEdgeVisibilityTest {
                 val cell = 454f / columns
                 val config = NativeAppListConfig(
                     presentation = NativeAppListPresentation.RING, deviceShape = NativeDeviceShape.ROUND,
-                    honeycombNarrowColumns = columns, ringCellSizePx = cell,
+                    staggeredGridNarrowColumns = columns, ringCellSizePx = cell,
                     iconSizePx = nativeRingIconSizePx(cell, 1f), fisheyeEnabled = fisheye,
                     edgeAlignEnabled = true, edgeAlignPaddingPx = 36f, entryMotionEnabled = false,
                 )

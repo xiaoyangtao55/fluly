@@ -32,7 +32,7 @@ internal class NativeRingLayoutManager(
     ): Boolean =
         geometryLeftInset == config.leftSafeInsetPx &&
         geometryRightInset == config.rightSafeInsetPx &&
-            geometryColumns == config.honeycombNarrowColumns &&
+            geometryColumns == config.staggeredGridNarrowColumns &&
             geometryCellSize == config.ringCellSizePx &&
             geometryEdgeAlignEnabled == config.edgeAlignEnabled &&
             geometryEdgeAlignPadding == config.edgeAlignPaddingPx &&
@@ -41,7 +41,7 @@ internal class NativeRingLayoutManager(
     override fun rememberGeometryConfig(config: NativeAppListConfig) {
         geometryLeftInset = config.leftSafeInsetPx
         geometryRightInset = config.rightSafeInsetPx
-        geometryColumns = config.honeycombNarrowColumns
+        geometryColumns = config.staggeredGridNarrowColumns
         geometryCellSize = config.ringCellSizePx
         geometryEdgeAlignEnabled = config.edgeAlignEnabled
         geometryEdgeAlignPadding = config.edgeAlignPaddingPx
@@ -60,13 +60,13 @@ internal class NativeRingLayoutManager(
             viewportHeightPx = viewportHeightPx,
             leftSafeInsetPx = config.leftSafeInsetPx,
             rightSafeInsetPx = config.rightSafeInsetPx,
-            columns = config.honeycombNarrowColumns,
+            columns = config.staggeredGridNarrowColumns,
             cellSizePx = config.ringCellSizePx.takeIf { it.isFinite() && it > 0f }
                 ?: nativeRingCellSizePx(
                     viewportWidthPx = viewportWidthPx,
                     leftSafeInsetPx = config.leftSafeInsetPx,
                     rightSafeInsetPx = config.rightSafeInsetPx,
-                    columns = config.honeycombNarrowColumns,
+                    columns = config.staggeredGridNarrowColumns,
                 ),
             edgePaddingPx = config.edgeAlignPaddingPx,
             centerAligned = !config.edgeAlignEnabled,

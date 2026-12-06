@@ -275,7 +275,7 @@ internal fun SettingsPageScaffold(
         var chordScreenCenterY by remember { mutableFloatStateOf(screenCenterY) }
         val horizontalContentPadding = if (settingsRoundScreen) 26.dp else 16.dp
         val verticalContentPadding = if (settingsRoundScreen) 30.dp else 18.dp
-        // 圆屏上下各留半屏（蜂窝列表观感）：首项在进页面时就落在屏幕正中，
+        // 圆屏上下各留半屏（错位蜂窝列表观感）：首项在进页面时就落在屏幕正中，
         // 末项也能一直滑到正中。取 `maxHeight / 2 − 半个首项高度`。
         //
         // 这是**静态**值：只看屏幕尺寸，不随滚动变化，所以不违反「禁止动态

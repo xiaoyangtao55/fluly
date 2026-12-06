@@ -282,6 +282,11 @@ object SettingsHierarchy {
                         id = "ring",
                         labelRes = R.string.settings_layout_ring,
                         subtitleRes = R.string.settings_layout_ring_sub
+                    ),
+                    PickerOption(
+                        id = "hive",
+                        labelRes = R.string.settings_layout_hive,
+                        subtitleRes = R.string.settings_layout_hive_sub
                     )
                 )
             ),

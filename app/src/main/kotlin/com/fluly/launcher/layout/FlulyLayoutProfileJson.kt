@@ -14,11 +14,13 @@ object FlulyLayoutProfileJson {
     private const val MAX_PROFILE_COUNT = 64
     private const val MAX_DOCUMENT_LENGTH = 256 * 1024
 
-    private const val MODE_HONEYCOMB = "honeycomb"
+    /** 落盘值是 `"honeycomb"`：档案改名成 StaggeredGrid 后，旧档案仍要能读回来。 */
+    private const val MODE_STAGGERED_GRID = "honeycomb"
     private const val MODE_GRID = "grid"
     private const val MODE_LIST = "list"
     private const val MODE_FLOW = "flow"
     private const val MODE_RING = "ring"
+    private const val MODE_HIVE = "hive"
 
     private const val CRESCENT_LEFT = "left"
     private const val CRESCENT_RIGHT = "right"
@@ -113,11 +115,12 @@ object FlulyLayoutProfileJson {
         .put("flowShapeY2", flowShapeCurve.y2.toDouble())
 
     private fun LayoutMode.wireName(): String = when (this) {
-        LayoutMode.Honeycomb -> MODE_HONEYCOMB
+        LayoutMode.StaggeredGrid -> MODE_STAGGERED_GRID
         LayoutMode.Grid -> MODE_GRID
         LayoutMode.List -> MODE_LIST
         LayoutMode.Flow -> MODE_FLOW
         LayoutMode.Ring -> MODE_RING
+        LayoutMode.Hive -> MODE_HIVE
     }
 
     private fun FlowCrescentDirection.wireName(): String = when (this) {
@@ -127,11 +130,12 @@ object FlulyLayoutProfileJson {
 
     private fun JSONObject.requireLayoutMode(name: String): LayoutMode =
         when (requireString(name)) {
-            MODE_HONEYCOMB -> LayoutMode.Honeycomb
+            MODE_STAGGERED_GRID -> LayoutMode.StaggeredGrid
             MODE_GRID -> LayoutMode.Grid
             MODE_LIST -> LayoutMode.List
             MODE_FLOW -> LayoutMode.Flow
             MODE_RING -> LayoutMode.Ring
+            MODE_HIVE -> LayoutMode.Hive
             else -> throw IllegalArgumentException("Unknown layout mode")
         }
 

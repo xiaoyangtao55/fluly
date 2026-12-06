@@ -67,7 +67,7 @@ class AppListEdgeAlignPreferenceContractTest {
     fun `every spatial geometry routes its scroll bounds through the shared policy`() {
         listOf(
             "NativeDenseGridGeometry.kt",
-            "NativeHoneycombGeometry.kt",
+            "NativeStaggeredGridGeometry.kt",
             "NativeRingGeometry.kt",
             "NativeFlowGeometry.kt",
         ).forEach { file ->

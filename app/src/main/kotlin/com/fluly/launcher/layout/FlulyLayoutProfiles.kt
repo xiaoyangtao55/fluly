@@ -3,18 +3,25 @@ package com.fluly.launcher.layout
 import com.fluly.launcher.ui.navigation.LayoutMode
 import com.fluly.launcher.util.FlowCrescentDirection
 
-/** 五种布局的出厂档案。心流固定关闭边缘间距压缩；其他布局保留原有默认。 */
+/** 六种布局的出厂档案。心流固定关闭边缘间距压缩；其他布局保留原有默认。 */
 object FlulyLayoutProfiles {
-    const val HONEYCOMB_ID: String = "preset:honeycomb"
+    const val STAGGERED_GRID_ID: String = "preset:honeycomb"
     const val GRID_ID: String = "preset:grid"
     const val LIST_ID: String = "preset:list"
     const val FLOW_ID: String = "preset:flow"
     const val RING_ID: String = "preset:ring"
+    const val HIVE_ID: String = "preset:hive"
 
-    val Honeycomb: FlulyLayoutProfile = FlulyLayoutProfile(
-        id = HONEYCOMB_ID,
-        name = "蜂窝",
-        layoutMode = LayoutMode.Honeycomb,
+    /**
+     * 错位蜂窝 —— 全部档案的基底（后面几个都是它的 `copy`）。
+     *
+     * 名字里的「错位」是与 [Hive] 的分界：这里每行左右错开半格、纵向可滚；
+     * 那个是中心向外的同心环、二维平移。id 里的 `honeycomb` 是历史落盘值，不改。
+     */
+    val StaggeredGrid: FlulyLayoutProfile = FlulyLayoutProfile(
+        id = STAGGERED_GRID_ID,
+        name = "错位蜂窝",
+        layoutMode = LayoutMode.StaggeredGrid,
         fisheyeEnabled = true,
         topRowExtraFisheyeEnabled = false,
         edgeSpacingCompressionEnabled = true,
@@ -25,13 +32,13 @@ object FlulyLayoutProfiles {
         crescentBulgePercent = 0,
     ).requireValid()
 
-    val Grid: FlulyLayoutProfile = Honeycomb.copy(
+    val Grid: FlulyLayoutProfile = StaggeredGrid.copy(
         id = GRID_ID,
         name = "网格",
         layoutMode = LayoutMode.Grid,
     ).requireValid()
 
-    val List: FlulyLayoutProfile = Honeycomb.copy(
+    val List: FlulyLayoutProfile = StaggeredGrid.copy(
         id = LIST_ID,
         name = "列表",
         layoutMode = LayoutMode.List,
@@ -44,7 +51,7 @@ object FlulyLayoutProfiles {
      * 以前写 90 是因为百分比当时是「内容宽度 × 0.75」的比例、上面还压着一道余量夹取，
      * 两个上限打架；现在百分比直接就是余量的倍数，出厂值取满格那一档最直观。
      */
-    val Flow: FlulyLayoutProfile = Honeycomb.copy(
+    val Flow: FlulyLayoutProfile = StaggeredGrid.copy(
         id = FLOW_ID,
         name = "心流",
         layoutMode = LayoutMode.Flow,
@@ -53,31 +60,46 @@ object FlulyLayoutProfiles {
     ).requireValid()
 
     /**
-     * 星环与蜂窝 / 网格 / 列表同为「只吃鱼眼六项」的档案，月牙那两项存着不用。
+     * 星环与错位错位蜂窝 / 网格 / 列表同为「只吃鱼眼六项」的档案，月牙那两项存着不用。
      *
      * 它的上下边缘鱼眼带**复用鱼眼的强度与生效行数**（见
      * `NativeAppListConfig.nativeRingFisheyeProgress`），所以没有专属参数要加 ——
      * 出厂值就是鱼眼那份默认值。两种屏形同一套平铺渲染，没有圆屏专属参数。
      */
-    val Ring: FlulyLayoutProfile = Honeycomb.copy(
+    val Ring: FlulyLayoutProfile = StaggeredGrid.copy(
         id = RING_ID,
         name = "星环",
         layoutMode = LayoutMode.Ring,
     ).requireValid()
 
+    /**
+     * 环形蜂窝：与错位蜂窝共用鱼眼参数，但几何是中心向外的环状晶格（见 `NativeHiveGeometry`）。
+     *
+     * 出厂不做边缘间距压缩 —— 那是行列布局为了把最后一行塞进可视区才需要的补偿；
+     * 环状布局周围是空的，压缩只会让格子挤在一起。
+     */
+    val Hive: FlulyLayoutProfile = StaggeredGrid.copy(
+        id = HIVE_ID,
+        name = "环形蜂窝",
+        layoutMode = LayoutMode.Hive,
+        edgeSpacingCompressionEnabled = false,
+    ).requireValid()
+
     val builtIns: kotlin.collections.List<FlulyLayoutProfile> =
-        listOf(Honeycomb, Grid, List, Flow, Ring)
+        listOf(StaggeredGrid, Grid, List, Flow, Ring, Hive)
 
     fun isBuiltIn(id: String): Boolean =
-        id == HONEYCOMB_ID || id == GRID_ID || id == LIST_ID || id == FLOW_ID || id == RING_ID
+        id == STAGGERED_GRID_ID || id == GRID_ID || id == LIST_ID ||
+            id == FLOW_ID || id == RING_ID || id == HIVE_ID
 
     /** 某种布局的出厂档案。重置与「存储里一份都没有」时用它。 */
     fun builtInFor(layoutMode: LayoutMode): FlulyLayoutProfile = when (layoutMode) {
-        LayoutMode.Honeycomb -> Honeycomb
+        LayoutMode.StaggeredGrid -> StaggeredGrid
         LayoutMode.Grid -> Grid
         LayoutMode.List -> List
         LayoutMode.Flow -> Flow
         LayoutMode.Ring -> Ring
+        LayoutMode.Hive -> Hive
     }
 
     /**

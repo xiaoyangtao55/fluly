@@ -10,11 +10,12 @@ internal fun nativeOverscrollLimitPx(
     return when (presentation) {
         NativeAppListPresentation.DENSE_GRID -> 140f * safeDensity
         NativeAppListPresentation.LINEAR,
-        NativeAppListPresentation.HONEYCOMB,
-        // 心流与蜂窝同为绝对定位的图标网格，下拉回表盘的行程按同一档给。
+        NativeAppListPresentation.STAGGERED_GRID,
+        // 心流与错位蜂窝同为绝对定位的图标网格，下拉回表盘的行程按同一档给。
         NativeAppListPresentation.FLOW,
-        // 星环同为绝对定位的图标网格。
-        NativeAppListPresentation.RING -> safeViewportHeight / 2f
+        // 星环同为绝对定位的图标网格；环状蜂窝不滚动，下拉距离同样给半屏。
+        NativeAppListPresentation.RING,
+        NativeAppListPresentation.HIVE -> safeViewportHeight / 2f
     }
 }
 
@@ -26,9 +27,10 @@ internal fun nativeOverscrollDragDelta(
 internal fun nativeOverscrollOutwardMultiplier(
     presentation: NativeAppListPresentation,
 ): Float = when (presentation) {
-    NativeAppListPresentation.HONEYCOMB,
+    NativeAppListPresentation.STAGGERED_GRID,
     NativeAppListPresentation.FLOW,
-    NativeAppListPresentation.RING -> 0.28f
+    NativeAppListPresentation.RING,
+    NativeAppListPresentation.HIVE -> 0.28f
     NativeAppListPresentation.DENSE_GRID,
     NativeAppListPresentation.LINEAR -> 1f
 }

@@ -20,16 +20,29 @@ enum class NativeAppListIconShape {
 
 enum class NativeAppListPresentation {
     LINEAR,
-    HONEYCOMB,
+    STAGGERED_GRID,
     DENSE_GRID,
 
     /**
      * 心流：等列网格 + 月牙错位。
      *
-     * 几何与蜂窝共用一套「绝对定位 + 视口中心鱼眼」的骨架（[NativeAppGridGeometry]），
+     * 几何与错位蜂窝共用一套「绝对定位 + 视口中心鱼眼」的骨架（[NativeAppGridGeometry]），
      * 唯一多出来的是整行按离屏幕中线的距离往一侧平移的那条弧。
      */
     FLOW,
+
+    /**
+     * 蜂窝（环形）：以屏幕中心为原点，按 1 / 6 / 12 / 18 … 的环容量向外生长。
+     *
+     * 与 [STAGGERED_GRID] 的区别是几何而不是配色：那个是行列错位、可纵向滚动的六边晶格，
+     * 这个是**中心向外**的圆盘。内容按「环号 → 极角」排位，所以第 1 个应用永远在
+     * 正中心，位置记忆比行列网格更稳。
+     *
+     * 图标按可读尺寸（`min(56dp, 短边/5)`）铺开，**不随应用数量压缩**：屏幕只显示
+     * 整张盘的一块，拖动与表冠移动视野（`NativeHiveLayoutManager`）。应用少到整张盘
+     * 装得下时自动不接管滚动。
+     */
+    HIVE,
 
     /**
      * 星环：铺满屏幕的正交方格，两种屏形**同一套**平铺渲染。
@@ -88,14 +101,15 @@ data class NativeAppListConfig(
     val iconLabelGapPx: Int = DEFAULT_ICON_LABEL_GAP_PX,
     val iconShape: NativeAppListIconShape = NativeAppListIconShape.CIRCLE,
     val iconCornerRadiusPx: Float = 0f,
-    val honeycombCellSizePx: Float = 0f,
-    val honeycombNarrowColumns: Int = 3,
-    val honeycombFisheyeRangeRows: Int = 4,
-    /** MD3 密集蜂窝顶部鱼眼开关；默认关闭，底部鱼眼仍由 [fisheyeEnabled] 控制。 */
-    val honeycombTopFisheyeEnabled: Boolean = false,
-    /** 心流每行列数。等列，不做蜂窝那样的宽窄交替。 */
+    val staggeredGridCellSizePx: Float = 0f,
+    /** 每行列数。名字带 staggeredGrid 是历史遗留 —— 网格 / 心流 / 星环也读它。 */
+    val staggeredGridNarrowColumns: Int = 3,
+    val staggeredGridFisheyeRangeRows: Int = 4,
+    /** MD3 密集网格顶部鱼眼开关；默认关闭，底部鱼眼仍由 [fisheyeEnabled] 控制。 */
+    val staggeredGridTopFisheyeEnabled: Boolean = false,
+    /** 心流每行列数。等列，不做错位蜂窝那样的宽窄交替。 */
     val flowColumns: Int = 4,
-    /** 心流格心间距；0 时按 `iconSizePx * 1.02f` 兜（与蜂窝同一惯例）。 */
+    /** 心流格心间距；0 时按 `iconSizePx * 1.02f` 兜（与错位蜂窝同一惯例）。 */
     val flowCellSizePx: Float = 0f,
     /**
      * 月牙峰值鼓出量，按**「峰值正好贴边」余量的倍数**给。0 = 关掉月牙，心流退化成规则网格；
@@ -114,7 +128,7 @@ data class NativeAppListConfig(
     /**
      * 星环格心间距（= 正方格边长）。0 时按 [nativeRingCellSizePx] 现算。
      *
-     * 与蜂窝 / 心流那两项不同，星环这一项**不是** `iconSizePx * 1.02`：星环要吃满可用宽度
+     * 与错位蜂窝 / 心流那两项不同，星环这一项**不是** `iconSizePx * 1.02`：星环要吃满可用宽度
      * （`availableWidth / columns`），图标只占格子的一部分（[nativeRingIconSizePx]），
      * 格子之间的空隙由那个比例决定。两个数各自独立，所以必须单列一个字段 ——
      * 让格子跟着图标走的话，列数一多就再也铺不满屏。
@@ -251,7 +265,7 @@ internal fun hasDifferentNativeRowRendering(
         current.iconShape != next.iconShape ||
         current.iconCornerRadiusPx != next.iconCornerRadiusPx ||
         current.iconShadowEnabled != next.iconShadowEnabled ||
-        current.honeycombCellSizePx != next.honeycombCellSizePx ||
+        current.staggeredGridCellSizePx != next.staggeredGridCellSizePx ||
         // 星环的格边长决定 onMeasure 出来的格子大小与图标内嵌比例，
         // 改了必须重新走行内测量，否则新列数下图标还按旧格心画。
         current.ringCellSizePx != next.ringCellSizePx ||
@@ -318,9 +332,9 @@ internal fun NativeAppListConfig.legalized(): NativeAppListConfig {
             .coerceIn(MIN_POSITIVE_DRAWING_VALUE, MAX_NATIVE_METRIC_PX.toFloat()),
         iconLabelGapPx = iconLabelGapPx.nonNegativeMetric(),
         iconCornerRadiusPx = iconCornerRadiusPx.nonNegativeFiniteMetric(),
-        honeycombCellSizePx = honeycombCellSizePx.nonNegativeFiniteMetric(),
-        honeycombNarrowColumns = honeycombNarrowColumns.coerceIn(1, 10),
-        honeycombFisheyeRangeRows = honeycombFisheyeRangeRows.coerceIn(1, 8),
+        staggeredGridCellSizePx = staggeredGridCellSizePx.nonNegativeFiniteMetric(),
+        staggeredGridNarrowColumns = staggeredGridNarrowColumns.coerceIn(1, 10),
+        staggeredGridFisheyeRangeRows = staggeredGridFisheyeRangeRows.coerceIn(1, 8),
         flowColumns = flowColumns.coerceIn(1, 10),
         flowCellSizePx = flowCellSizePx.nonNegativeFiniteMetric(),
         flowCrescentBulgeFraction = flowCrescentBulgeFraction
@@ -573,7 +587,7 @@ private const val ENTRY_MAX_SCALE = 1.05f
 /**
  * 甩尾入场：按子项的纵向位置给全局入场进度加延迟 —— 第一行先入屏，
  * 越往下越慢，最后一行也保证在全局进度 1.0 时到位。位置是连续量，
- * 三种布局（线性 / 蜂窝 / 密集网格）不需要各算行号。
+ * 三种布局（线性 / 错位蜂窝 / 密集网格）不需要各算行号。
  */
 internal fun nativeStaggeredEntryProgress(
     config: NativeAppListConfig,
@@ -616,14 +630,16 @@ internal fun nativeInteractionScale(
     // 文件夹候选高亮只保留 pressOverlayPath 上色，不再缩放——
     // 缩小到 0.90 会被用户感知成「图标在躲避」。
     folderHover -> 1f
-    // Compose 版的按压分档：蜂窝图标 0.90、密集网格 0.96、列表行 0.97。
-    // 原生化时被压成了一刀切的 0.97，蜂窝图标的按压反馈基本不可见。
+    // Compose 版的按压分档：错位蜂窝图标 0.90、密集网格 0.96、列表行 0.97。
+    // 原生化时被压成了一刀切的 0.97，错位蜂窝图标的按压反馈基本不可见。
     pressed -> when (presentation) {
-        NativeAppListPresentation.HONEYCOMB,
-        // 心流也是纯图标格，按压反馈与蜂窝同档。
+        NativeAppListPresentation.STAGGERED_GRID,
+        // 心流也是纯图标格，按压反馈与错位蜂窝同档。
         NativeAppListPresentation.FLOW,
         // 星环同理：格子里就是一个圆图标，按压要看得见就得缩到 0.90。
-        NativeAppListPresentation.RING -> 0.90f
+        NativeAppListPresentation.RING,
+        // 环状蜂窝与错位蜂窝同档：也是纯图标格，没有底板也没有文字。
+        NativeAppListPresentation.HIVE -> 0.90f
         NativeAppListPresentation.DENSE_GRID -> 0.96f
         NativeAppListPresentation.LINEAR -> 0.97f
     }
@@ -638,8 +654,8 @@ internal fun nativeInteractionScale(
 // sat between cells (or whose layout shifted mid-gesture) by making
 // reorderKeyAt return null on release.
 internal fun nativeSpatialReorderRadiusPx(config: NativeAppListConfig): Float =
-    if (config.presentation == NativeAppListPresentation.HONEYCOMB) {
-        config.honeycombCellSizePx.takeIf { it.isFinite() && it > 0f }
+    if (config.presentation == NativeAppListPresentation.STAGGERED_GRID) {
+        config.staggeredGridCellSizePx.takeIf { it.isFinite() && it > 0f }
             ?.times(0.95f)
             ?: config.iconSizePx.coerceAtLeast(1) * 0.95f
     } else {
@@ -755,7 +771,7 @@ internal fun nativeAppListScrollBounds(
     return if (minimum <= maximum) minimum to maximum else maximum to maximum
 }
 
-internal fun nativeHoneycombChildVisual(
+internal fun nativeStaggeredGridChildVisual(
     centerX: Float,
     centerY: Float,
     viewportWidth: Float,
@@ -765,7 +781,7 @@ internal fun nativeHoneycombChildVisual(
     /**
      * 只按**垂直**距离算鱼眼半径，忽略横向偏移。心流布局要传 true。
      *
-     * 蜂窝的图标网格是绕着屏幕中心铺开的，二维半径就是它想要的「离中心越远越小」。
+     * 错位蜂窝的图标网格是绕着屏幕中心铺开的，二维半径就是它想要的「离中心越远越小」。
      * 心流不是：它是一列（或几列）竖着排、再整体按月牙横向推开，而基准列的 x 被
      * [NativeFlowGeometry] 故意放在「月牙峰值正好贴边」的位置 —— 也就是**恒定地**
      * 偏离屏幕中线。二维半径于是给整列加了一份常量惩罚，并且把亮度和月牙的横向
@@ -796,7 +812,7 @@ internal fun nativeHoneycombChildVisual(
     val minimumScale = (1f - 0.42f * strength).coerceIn(0.16f, 1f)
     val screenRadius = minOf(contentWidth, viewportHeight) / 2f
     val maximumDistance = screenRadius *
-        (config.honeycombFisheyeRangeRows.coerceIn(1, 8) * 0.42f).coerceAtLeast(0.42f)
+        (config.staggeredGridFisheyeRangeRows.coerceIn(1, 8) * 0.42f).coerceAtLeast(0.42f)
     val distance = if (verticalOnlyFisheye) {
         abs(centerY - screenCenterY)
     } else {
@@ -914,14 +930,14 @@ internal fun nativeDenseGridChildVisual(
     val bottomFisheyeStartY = viewportHeight * 0.52f
     val topFisheyeStartY = viewportHeight * 0.48f
     val columns = config.denseGridColumns.coerceIn(1, 10)
-    val rangeRows = config.honeycombFisheyeRangeRows.coerceIn(1, 8)
+    val rangeRows = config.staggeredGridFisheyeRangeRows.coerceIn(1, 8)
     val minimumRange = viewportHeight / columns
     val fisheyeRange = (minimumRange * rangeRows).coerceIn(minimumRange, viewportHeight)
     val strength = config.fisheyeStrength.coerceIn(0f, 2f)
     val minimumScale = (1f - 0.42f * strength).coerceIn(0.16f, 1f)
     val inBottomBand = config.fisheyeEnabled && centerY > bottomFisheyeStartY
     val inTopBand = config.fisheyeEnabled &&
-        config.honeycombTopFisheyeEnabled &&
+        config.staggeredGridTopFisheyeEnabled &&
         centerY < topFisheyeStartY
     val fisheyeBottomProgress = if (inBottomBand && fisheyeRange > 0f) {
         ((centerY - bottomFisheyeStartY) / fisheyeRange).coerceIn(0f, 1f)
@@ -1017,11 +1033,11 @@ internal fun nativeRingFisheyeProgress(
         viewportWidthPx = viewportWidth,
     )
     val cellSize = config.ringCellSizePx.takeIf { it.isFinite() && it > 0f }
-        ?: availableWidth / config.honeycombNarrowColumns.coerceIn(1, NATIVE_RING_MAX_COLUMNS)
+        ?: availableWidth / config.staggeredGridNarrowColumns.coerceIn(1, NATIVE_RING_MAX_COLUMNS)
     // 触发带跟着「生效行数」走。以前写死一行：老师把行数滑杆调到几，
     // 星环都只缩最贴边那一排 —— 设置是摆设。上限仍是半屏高：带再宽也不能盖过屏心。
     val triggerRange = (
-        cellSize * config.honeycombFisheyeRangeRows.coerceIn(1, 8).toFloat()
+        cellSize * config.staggeredGridFisheyeRangeRows.coerceIn(1, 8).toFloat()
         ).coerceAtMost(viewportHeight / 2f)
     if (!triggerRange.isFinite() || triggerRange <= 0f) return 0f
     val distanceToNearestEdge = minOf(centerY, viewportHeight - centerY)

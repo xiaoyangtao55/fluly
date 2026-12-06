@@ -74,7 +74,7 @@ const val FLULY_LAYOUT_PROFILE_NAME_MAX_LENGTH: Int = 48
 /**
  * 一套布局参数档案：鱼眼六项 + 心流两项，绑定一种 [LayoutMode]。
  *
- * 为什么要档案：鱼眼原本是**全局扁平偏好**，四种布局共用一份 —— 蜂窝调好的缩小幅度
+ * 为什么要档案：鱼眼原本是**全局扁平偏好**，四种布局共用一份 —— 错位蜂窝调好的缩小幅度
  * 切到列表就成了另一种观感，老师报的「按布局分开存」就是这件事。结构照
  * [com.fluly.launcher.motion.FlulyMotionProfile] 同构搬过来，于是设置页那套现成的
  * 复制 / 重命名 / 删除 / 导入导出 UI 可以整段复用。
@@ -94,7 +94,7 @@ data class FlulyLayoutProfile(
     val fisheyeEnabled: Boolean,
     /**
      * 首行额外缩放。原名 `materialHoneycombTopFisheyeEnabled`，改名对齐语义 ——
-     * 它做的事是「最上面那一行再缩一档」，只在 MD3 蜂窝生效。
+     * 它做的事是「最上面那一行再缩一档」，只在 MD3 错位蜂窝生效。
      */
     val topRowExtraFisheyeEnabled: Boolean,
     /** 边缘间距压缩：图标缩小时一并收紧行距。 */

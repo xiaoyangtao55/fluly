@@ -15,7 +15,7 @@ class NativeDragPolicyTest {
             assertEquals(12f, profile.folderJitterPx, 0f)
             assertEquals(40f, profile.startThresholdPx, 0f)
         }
-        assertSame(profiles.forPresentation(NativeAppListPresentation.HONEYCOMB),
+        assertSame(profiles.forPresentation(NativeAppListPresentation.STAGGERED_GRID),
             profiles.forPresentation(NativeAppListPresentation.DENSE_GRID))
     }
 

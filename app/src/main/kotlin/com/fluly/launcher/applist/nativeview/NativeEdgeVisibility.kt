@@ -20,8 +20,8 @@ internal data class NativeEdgeVisibilityKey(
 
 internal fun NativeAppListConfig.edgeVisibilityKey() = NativeEdgeVisibilityKey(
     deviceShape, iconSizePx, iconShape, fisheyeEnabled, fisheyeStrength,
-    honeycombFisheyeRangeRows, edgeSpacingCompressionEnabled, flowShapeCurve,
-    honeycombTopFisheyeEnabled, denseGridIconInnerPaddingPx,
+    staggeredGridFisheyeRangeRows, edgeSpacingCompressionEnabled, flowShapeCurve,
+    staggeredGridTopFisheyeEnabled, denseGridIconInnerPaddingPx,
 )
 
 /** Find the nearest safe scroll endpoints without changing the grid or clamping moving icons. */

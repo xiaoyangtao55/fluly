@@ -392,7 +392,7 @@ class NativeAppListBlurHostTest {
         val strategies = listOf(
             NativeAppListPresentation.LINEAR to LinearNativeAppListLayoutStrategy,
             NativeAppListPresentation.DENSE_GRID to DenseGridNativeAppListLayoutStrategy,
-            NativeAppListPresentation.HONEYCOMB to HoneycombNativeAppListLayoutStrategy,
+            NativeAppListPresentation.STAGGERED_GRID to StaggeredGridNativeAppListLayoutStrategy,
             NativeAppListPresentation.FLOW to FlowNativeAppListLayoutStrategy,
             NativeAppListPresentation.RING to RingNativeAppListLayoutStrategy,
         )

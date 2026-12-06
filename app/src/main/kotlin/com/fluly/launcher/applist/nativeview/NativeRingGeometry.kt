@@ -137,7 +137,7 @@ internal class NativeRingGeometry private constructor(
             } else {
                 (itemCount + effectiveColumns - 1) / effectiveColumns
             }
-            // 整张网格纵向居中到 0，与蜂窝 / 心流同一个约定：首项能滚到屏心，末项也能。
+            // 整张网格纵向居中到 0，与错位蜂窝 / 心流同一个约定：首项能滚到屏心，末项也能。
             val yCenterOffset = (rowCount - 1).coerceAtLeast(0) * cellSizePx / 2f
             val placements = ArrayList<NativeRingPlacement>(itemCount)
             repeat(itemCount) { position ->
@@ -147,7 +147,7 @@ internal class NativeRingGeometry private constructor(
                     position = position,
                     row = row,
                     column = column,
-                    // 末行不满时按**整行宽度**左对齐（与蜂窝 / 心流同一处理）：
+                    // 末行不满时按**整行宽度**左对齐（与错位蜂窝 / 心流同一处理）：
                     // 竖向列对齐是网格观感的一半，末行单独居中会让最后几个图标错开半格。
                     centerX = startX + (column + 0.5f) * cellSizePx,
                     centerY = row * cellSizePx - yCenterOffset,
@@ -155,7 +155,7 @@ internal class NativeRingGeometry private constructor(
             }
             val firstY = placements.firstOrNull()?.centerY ?: 0f
             val lastY = placements.lastOrNull()?.centerY ?: 0f
-            // 与蜂窝同一处改动：placement 不动，只把滚动上下界换成贴边位置。
+            // 与错位蜂窝同一处改动：placement 不动，只把滚动上下界换成贴边位置。
             val (minimumScroll, maximumScroll) = nativeAppListScrollBounds(
                 viewportHeightPx = viewportHeightPx,
                 firstY = firstY,
@@ -176,7 +176,7 @@ internal class NativeRingGeometry private constructor(
     }
 }
 
-/** 列数上限，与 `honeycombNarrowColumns` / `denseGridColumns` 的夹取区间保持一致。 */
+/** 列数上限，与 `staggeredGridNarrowColumns` / `denseGridColumns` 的夹取区间保持一致。 */
 internal const val NATIVE_RING_MAX_COLUMNS: Int = 10
 
 /**

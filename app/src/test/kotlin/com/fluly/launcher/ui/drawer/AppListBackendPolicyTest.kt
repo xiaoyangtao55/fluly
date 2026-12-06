@@ -12,8 +12,8 @@ class AppListBackendPolicyTest {
             appListBackend(LayoutMode.List),
         )
         assertEquals(
-            AppListBackend.NATIVE_HONEYCOMB,
-            appListBackend(LayoutMode.Honeycomb),
+            AppListBackend.NATIVE_STAGGERED_GRID,
+            appListBackend(LayoutMode.StaggeredGrid),
         )
         assertEquals(
             AppListBackend.NATIVE_DENSE_GRID,

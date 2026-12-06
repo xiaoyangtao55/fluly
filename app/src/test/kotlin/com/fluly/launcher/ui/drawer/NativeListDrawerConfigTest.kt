@@ -14,7 +14,7 @@ class NativeListDrawerConfigTest {
     @Test
     fun defaultsGridLikeLayoutsToThreeColumns() {
         val config = NativeAppListConfig()
-        assertEquals(3, config.honeycombNarrowColumns)
+        assertEquals(3, config.staggeredGridNarrowColumns)
         assertEquals(3, config.denseGridColumns)
     }
 
@@ -216,16 +216,16 @@ class NativeListDrawerConfigTest {
             request(
                 viewportWidthPx = 320,
                 viewportHeightPx = 320,
-                presentation = NativeAppListPresentation.HONEYCOMB,
-                honeycombNarrowColumns = 3,
+                presentation = NativeAppListPresentation.STAGGERED_GRID,
+                staggeredGridNarrowColumns = 3,
             ),
         )
 
-        assertEquals(NativeAppListPresentation.HONEYCOMB, config.presentation)
+        assertEquals(NativeAppListPresentation.STAGGERED_GRID, config.presentation)
         // 指示器默认开启后会从可用宽度让出右侧占位，图标尺寸随之缩小。
         assertEquals(66, config.iconSizePx)
-        assertEquals(3, config.honeycombNarrowColumns)
-        assertEquals(66f * 1.02f, config.honeycombCellSizePx, 0.001f)
+        assertEquals(3, config.staggeredGridNarrowColumns)
+        assertEquals(66f * 1.02f, config.staggeredGridCellSizePx, 0.001f)
     }
 
     @Test
@@ -234,8 +234,8 @@ class NativeListDrawerConfigTest {
             request(
                 viewportWidthPx = 800,
                 leftSafeInsetPercent = 50,
-                presentation = NativeAppListPresentation.HONEYCOMB,
-                honeycombNarrowColumns = 4,
+                presentation = NativeAppListPresentation.STAGGERED_GRID,
+                staggeredGridNarrowColumns = 4,
             ),
         )
 
@@ -247,20 +247,20 @@ class NativeListDrawerConfigTest {
         val config = nativeListDrawerConfig(
             request(
                 viewportWidthPx = 320,
-                presentation = NativeAppListPresentation.HONEYCOMB,
-                honeycombNarrowColumns = 0,
+                presentation = NativeAppListPresentation.STAGGERED_GRID,
+                staggeredGridNarrowColumns = 0,
             ),
         )
 
-        assertEquals(1, config.honeycombNarrowColumns)
+        assertEquals(1, config.staggeredGridNarrowColumns)
         assertEquals(84, config.iconSizePx)
     }
 
     /**
      * 「网格列数」调到 1 就必须真的是 1 列。
      *
-     * 这条盯的是老师报的「蜂窝列数调成一列网格，实际上还有两列」：网格曾经沿用
-     * 蜂窝的 narrow+1 并把下限钳在 2，设置值 1 于是变成 2 列。均匀网格没有
+     * 这条盯的是老师报的「错位蜂窝列数调成一列网格，实际上还有两列」：网格曾经沿用
+     * 错位蜂窝的 narrow+1 并把下限钳在 2，设置值 1 于是变成 2 列。均匀网格没有
      * 窄行/宽行的区分，列数就该等于设置值。
      */
     @Test
@@ -268,7 +268,7 @@ class NativeListDrawerConfigTest {
         val config = nativeListDrawerConfig(
             request(
                 presentation = NativeAppListPresentation.DENSE_GRID,
-                honeycombNarrowColumns = 1,
+                staggeredGridNarrowColumns = 1,
             ),
         )
 
@@ -294,7 +294,7 @@ class NativeListDrawerConfigTest {
                 viewportHeightPx = 640,
                 appListScalePercent = 200,
                 presentation = NativeAppListPresentation.DENSE_GRID,
-                honeycombNarrowColumns = 4,
+                staggeredGridNarrowColumns = 4,
                 appleWatchIconShape = false,
             ),
         )
@@ -355,12 +355,12 @@ class NativeListDrawerConfigTest {
         assertEquals(0xff112233L, config.palette.rowBackgroundColorArgb)
     }
 
-    /** 其余布局（蜂窝 / 心流 / 线性无边框）本来就没有底板，开关开着也不该凭空长出来。 */
+    /** 其余布局（错位蜂窝 / 心流 / 线性无边框）本来就没有底板，开关开着也不该凭空长出来。 */
     @Test
     fun honeycombNeverGetsAnIconPlate() {
         val config = nativeListDrawerConfig(
             request(
-                presentation = NativeAppListPresentation.HONEYCOMB,
+                presentation = NativeAppListPresentation.STAGGERED_GRID,
                 gridIconPlateEnabled = true,
             ),
         )
@@ -402,7 +402,7 @@ class NativeListDrawerConfigTest {
         edgeSpacingCompressionEnabled: Boolean = true,
         entryProgress: Float = 1f,
         presentation: NativeAppListPresentation = NativeAppListPresentation.LINEAR,
-        honeycombNarrowColumns: Int = 4,
+        staggeredGridNarrowColumns: Int = 4,
         appleWatchIconShape: Boolean = true,
         edgeAlignEnabled: Boolean = false,
         isRoundDevice: Boolean = false,
@@ -412,7 +412,7 @@ class NativeListDrawerConfigTest {
         viewportWidthPx = viewportWidthPx,
         viewportHeightPx = viewportHeightPx,
         presentation = presentation,
-        honeycombNarrowColumns = honeycombNarrowColumns,
+        staggeredGridNarrowColumns = staggeredGridNarrowColumns,
         active = true,
         initialResetToken = 3L,
         leftSafeInsetPercent = leftSafeInsetPercent,

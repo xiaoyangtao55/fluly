@@ -8,14 +8,14 @@ import kotlin.math.roundToInt
 /**
  * 心流的 RecyclerView 布局管理器。
  *
- * 与 [NativeHoneycombLayoutManager] 是平级兄弟，共用 [NativeAppGridLayoutManager] 那套
+ * 与 [NativeStaggeredGridLayoutManager] 是平级兄弟，共用 [NativeAppGridLayoutManager] 那套
  * 生命周期 / 回收 / 滚动度量。两处差别只有：
  *
  * 1. 几何换成 [NativeFlowGeometry]（等列网格，不做宽窄交替）；
  * 2. 子项视觉在选定基准 translationX **之后**再叠一道月牙偏移
  *    （见 [nativeFlowCrescentTranslationX] 里为什么必须是「之后」）。
  *
- * 鱼眼本体照抄蜂窝的 [nativeHoneycombChildVisual]，不另写一份：心流的图标缩放按老师要求
+ * 鱼眼本体照抄错位蜂窝的 [nativeStaggeredGridChildVisual]，不另写一份：心流的图标缩放按老师要求
  * 就是吃同一套鱼眼参数，复制一份只会让两处慢慢跑偏。
  */
 internal class NativeFlowLayoutManager(
@@ -86,7 +86,7 @@ internal class NativeFlowLayoutManager(
         )
         val settled = config.copy(entryMotionEnabled = false, entryProgress = 1f)
         val bounds = nativeVisibleEdgeBounds(flow, viewportWidthPx.toFloat(), config) { position, y ->
-            val visual = nativeHoneycombChildVisual(
+            val visual = nativeStaggeredGridChildVisual(
                 flow.centerX(position), y, viewportWidthPx.toFloat(), viewportHeightPx.toFloat(),
                 settled, verticalOnlyFisheye = true,
             )
@@ -146,7 +146,7 @@ internal class NativeFlowLayoutManager(
                 positionTranslationX
             val centerY = getDecoratedTop(child) + getDecoratedMeasuredHeight(child) / 2f +
                 positionTranslationY
-            val visual = nativeHoneycombChildVisual(
+            val visual = nativeStaggeredGridChildVisual(
                 centerX = centerX,
                 centerY = centerY,
                 viewportWidth = width.toFloat(),

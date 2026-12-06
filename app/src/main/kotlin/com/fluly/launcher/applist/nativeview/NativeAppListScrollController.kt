@@ -124,9 +124,16 @@ internal class NativeAppListScrollController(
 ) {
     private val verticalScrollFactor =
         ViewConfiguration.get(recyclerView.context).scaledVerticalScrollFactor
+
+    /**
+     * 提到 controller 层，因为环状蜂窝不走 [consumedScrollOwner]（它的「偏移」是二维
+     * 盘心平移，不是一维 scrollOffset），但仍然要同一套刻度震动的节流。
+     */
+    private val hapticGate = NativeAppListHapticGate()
     private val consumedScrollOwner = NativeAppListConsumedScrollOwner(
         target = RecyclerViewNativeAppListScrollTarget(recyclerView),
         configProvider = configProvider,
+        hapticGate = hapticGate,
     )
 
     fun onGenericMotionEvent(event: MotionEvent): Boolean {
@@ -147,11 +154,40 @@ internal class NativeAppListScrollController(
         )
         if (deltaPixels == 0) return false
 
+        val hive = recyclerView.layoutManager as? NativeHiveLayoutManager
+        if (hive != null && configProvider().presentation == NativeAppListPresentation.HIVE) {
+            return dispatchHiveRotary(hive, source, deltaPixels, event.eventTime)
+        }
+
         return consumedScrollOwner.scrollBy(
             source = source,
             deltaPixels = deltaPixels,
             eventTimeMs = event.eventTime,
         )
+    }
+
+    /**
+     * 环状蜂窝的表冠：纵向平移视野，和普通列表同向同速。
+     *
+     * 返回 false（内容小于视口、没有平移余地）必须原样冒泡给外层；返回 true 则吞掉
+     * 事件 —— 到边界时若返回 false，有些 ROM 会把它当成一次失败的滚动再补边缘效果。
+     */
+    private fun dispatchHiveRotary(
+        hive: NativeHiveLayoutManager,
+        source: NativeAppListScrollSource,
+        deltaPixels: Int,
+        eventTimeMs: Long,
+    ): Boolean {
+        if (!hive.onRotaryScroll(deltaPixels)) return false
+        val config = configProvider()
+        if (
+            source == NativeAppListScrollSource.RotaryEncoder &&
+            config.rotaryHapticsEnabled &&
+            hapticGate.tryAcquire(eventTimeMs)
+        ) {
+            recyclerView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        }
+        return true
     }
 }
 

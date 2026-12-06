@@ -8,7 +8,7 @@ enum class ScreenState {
     /** 表盘/时钟界面 */
     Face,
 
-    /** 应用列表（蜂窝或列表视图） */
+    /** 应用列表（错位蜂窝或列表视图） */
     Apps,
 
     /** 单个应用内部视图 */
@@ -29,7 +29,8 @@ enum class ScreenState {
 
 /** 应用抽屉布局模式 */
 enum class LayoutMode {
-    Honeycomb,
+    /** 错位错位蜂窝：行列错开的六边晶格，纵向滚动。界面上的「错位错位蜂窝」。 */
+    StaggeredGrid,
     Grid,
     List,
 
@@ -47,5 +48,13 @@ enum class LayoutMode {
      * 排布是等列正方格（见 `applist/nativeview/NativeRingGeometry.kt`），四边那道弧是
      * 绘制期按格心离屏心的**径向**距离算的位移，同样不进布局。方屏退化成平铺网格。
      */
-    Ring
+    Ring,
+
+    /**
+     * 环形蜂窝：以屏幕中心为原点，按 1 / 6 / 12 / 18 … 的环容量向外生长。
+     *
+     * 与 [StaggeredGrid] 是两套几何：那个按行排、纵向滚动；这个是中心向外的圆盘，
+     * 二维平移看视野（表冠纵向、手指任意方向）。界面上的「环形蜂窝」。
+     */
+    Hive
 }

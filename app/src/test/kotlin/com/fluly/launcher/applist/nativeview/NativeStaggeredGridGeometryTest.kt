@@ -4,10 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class NativeHoneycombGeometryTest {
+class NativeStaggeredGridGeometryTest {
     @Test
     fun `alternating narrow and wide rows stay centered in the safe content width`() {
-        val geometry = NativeHoneycombGeometry.create(
+        val geometry = NativeStaggeredGridGeometry.create(
             itemCount = 9,
             viewportWidthPx = 400,
             viewportHeightPx = 400,
@@ -29,7 +29,7 @@ class NativeHoneycombGeometryTest {
 
     @Test
     fun `scroll bounds center the first and final rows without blank overscroll`() {
-        val geometry = NativeHoneycombGeometry.create(
+        val geometry = NativeStaggeredGridGeometry.create(
             itemCount = 20,
             viewportWidthPx = 320,
             viewportHeightPx = 320,
@@ -49,7 +49,7 @@ class NativeHoneycombGeometryTest {
 
     @Test
     fun `visible query keeps a bounded buffer around viewport`() {
-        val geometry = NativeHoneycombGeometry.create(
+        val geometry = NativeStaggeredGridGeometry.create(
             itemCount = 100,
             viewportWidthPx = 320,
             viewportHeightPx = 320,
