@@ -46,8 +46,12 @@ class WatchFaceVideoPlaybackTest {
             DataSource.toDataSource(videoPath),
             ShadowMediaPlayer.MediaInfo(60_000, 0),
         )
-        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(
-            "com.fluly.launcher.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        // WatchFaceLayer 用 RECEIVER_NOT_EXPORTED 注册电池广播，Robolectric 会校验
+        // 应用自己持有的动态接收器权限；Debug 变体带 applicationIdSuffix，包名不再
+        // 是 com.fluly.launcher，必须按运行时包名拼，不能写死。
+        val application = RuntimeEnvironment.getApplication()
+        shadowOf(application).grantPermissions(
+            "${application.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
         )
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val activity = controller.get()
