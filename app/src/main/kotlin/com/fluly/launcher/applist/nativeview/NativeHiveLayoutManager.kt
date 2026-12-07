@@ -69,6 +69,14 @@ internal class NativeHiveLayoutManager(
     private var flingStartedForGesture = false
     private var zoomAnimation: ZoomAnimation? = null
 
+    /**
+     * 本次 `scrollByInternal` 的视觉还没重算，等两轴都走完由 [onScrolled] 统一做一次。
+     *
+     * RecyclerView 在一次滚动里先后调横向与纵向，斜向拖动时两边都会消费位移。逐轴
+     * 重算等于一帧遍历两遍全部子项，而且第一遍看到的是「x 已动、y 未动」的中间态。
+     */
+    private var pendingScrollVisuals = false
+
     private class ZoomAnimation(
         val from: Float,
         val to: Float,
@@ -173,8 +181,11 @@ internal class NativeHiveLayoutManager(
             geometry,
             withDragResistance(before - dx / geometry.zoom, -geometry.maxPanX, geometry.maxPanX),
             geometry.panY,
+            applyVisuals = false,
         )
-        return ((before - geometry.panX) * geometry.zoom).roundToInt()
+        val consumed = ((before - geometry.panX) * geometry.zoom).roundToInt()
+        if (consumed != 0) pendingScrollVisuals = true
+        return consumed
     }
 
     override fun scrollVerticallyBy(
@@ -191,8 +202,29 @@ internal class NativeHiveLayoutManager(
             geometry,
             geometry.panX,
             withDragResistance(before - dy / geometry.zoom, -geometry.maxPanY, geometry.maxPanY),
+            applyVisuals = false,
         )
-        return ((before - geometry.panY) * geometry.zoom).roundToInt()
+        val consumed = ((before - geometry.panY) * geometry.zoom).roundToInt()
+        if (consumed != 0) pendingScrollVisuals = true
+        return consumed
+    }
+
+    /**
+     * 两轴滚动都结束之后，统一按最终 pan 重算一遍子项视觉。
+     *
+     * RecyclerView 在一次 `scrollByInternal` 里先横向、后纵向，全部消费完才派发
+     * `OnScrollListener.onScrolled`，这里挂一个内部监听器收这一次回调。
+     * 只有真的消费了位移才会置位（`consumed != 0` 时必然派发），所以不会留下
+     * 「推迟了却没执行」的悬挂状态；惯性、回弹、表冠这些不经过两轴分发的路径
+     * 仍在 [applyPan] 里当场重算。
+     */
+    private val scrollVisualsListener = object : RecyclerView.OnScrollListener() {
+        override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+            if (!pendingScrollVisuals) return
+            pendingScrollVisuals = false
+            val geometry = currentGeometryOrNull() as? NativeHiveGeometry ?: return
+            applyChildVisuals(geometry, configProvider())
+        }
     }
 
     /** 把 [position] 那一格挪到视口中心。搜索定位、无障碍 focus 都走这里。 */
@@ -463,7 +495,12 @@ internal class NativeHiveLayoutManager(
         else -> value
     }
 
-    private fun applyPan(geometry: NativeHiveGeometry, targetX: Float, targetY: Float) {
+    private fun applyPan(
+        geometry: NativeHiveGeometry,
+        targetX: Float,
+        targetY: Float,
+        applyVisuals: Boolean = true,
+    ) {
         geometry.setPan(targetX, targetY)
         // 位移是屏幕像素、pan 是未缩放单位：差多少像素要乘 zoom 才是子 View 该挪的距离。
         val zoom = geometry.zoom
@@ -475,7 +512,7 @@ internal class NativeHiveLayoutManager(
         // 用实际挪过的像素反推 pan：亚像素部分留到下一帧补，盘心不会长距离拖动后偏移。
         renderedPanX += dx / zoom
         renderedPanY += dy / zoom
-        applyChildVisuals(geometry, configProvider())
+        if (applyVisuals) applyChildVisuals(geometry, configProvider())
     }
 
     /**
@@ -517,7 +554,15 @@ internal class NativeHiveLayoutManager(
         relayoutAllChildren(geometry)
     }
 
+    override fun onAttachedToWindow(view: RecyclerView) {
+        super.onAttachedToWindow(view)
+        // 重复 attach 时避免同一实例被注册两次。
+        view.removeOnScrollListener(scrollVisualsListener)
+        view.addOnScrollListener(scrollVisualsListener)
+    }
+
     override fun onDetachedFromWindow(view: RecyclerView, recycler: RecyclerView.Recycler) {
+        view.removeOnScrollListener(scrollVisualsListener)
         abortHiveAnimation()
         scroller = null
         super.onDetachedFromWindow(view, recycler)

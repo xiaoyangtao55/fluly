@@ -406,6 +406,15 @@ internal abstract class NativeAppGridLayoutManager(
     }
 
     private fun childIndexForAdapterPosition(position: Int): Int {
+        if (childCount == 0) return 0
+        // Visible bounds are filled in ascending order, so the overwhelmingly common case
+        // is an append. Checking the last child first keeps a full fill linear instead of
+        // scanning every existing child for every new one (O(n²) on the first layout —
+        // the hornet nest attaches all of its items at once).
+        val lastPosition = getPosition(requireNotNull(getChildAt(childCount - 1)))
+        if (lastPosition != RecyclerView.NO_POSITION && lastPosition < position) {
+            return childCount
+        }
         var childIndex = 0
         while (childIndex < childCount) {
             if (getPosition(requireNotNull(getChildAt(childIndex))) > position) return childIndex

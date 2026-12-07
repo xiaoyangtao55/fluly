@@ -85,6 +85,31 @@ class NativeHiveLayoutManagerTest {
     }
 
     @Test
+    fun diagonalScrollConsumesBothAxesInOneFrame() {
+        val (recyclerView, layoutManager) = buildList()
+
+        // 一次 scrollBy 同时带 dx 与 dy：RecyclerView 会先后调横向、纵向滚动，
+        // 视觉统一推迟到 onScrolled 补算，但两轴的 pan 都必须当场生效。
+        recyclerView.scrollBy(30, -50)
+
+        assertEquals(-30f, layoutManager.panXForTest, 1f)
+        assertEquals(50f, layoutManager.panYForTest, 1f)
+    }
+
+    @Test
+    fun hiveAttachesEveryItemInAdapterOrder() {
+        val (recyclerView, layoutManager) = buildList(itemCount = 170)
+
+        // 环形蜂窝刻意让全部子项保持 attach（命中/焦点/TalkBack 都依赖真实 View）。
+        // 填充是升序的，插入位置必须保持 adapter 顺序，否则绘制层级会乱。
+        val attached = (0 until recyclerView.childCount)
+            .map { recyclerView.getChildAdapterPosition(recyclerView.getChildAt(it)) }
+        assertEquals(170, attached.size)
+        assertEquals(attached.sorted(), attached)
+        assertEquals(170, layoutManager.geometryForTest()?.itemCount ?: -1)
+    }
+
+    @Test
     fun dragMovesTheDiscAndReportsWhatItConsumed() {
         val (recyclerView, layoutManager) = buildList()
 
