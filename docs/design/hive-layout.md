@@ -156,7 +156,9 @@ ACTION_SCROLL (SOURCE_ROTARY_ENCODER)
   会回到 1×；如果以后要「记住上次看到哪」，两者应当一起存。
 - **圆屏剔除**：现在按矩形视口剔除，圆屏四角会露出一部分本应被裁掉的图标。
   真机需要按圆心距做一次可见性裁剪。
-- **拖拽重排的落点**：拖拽预览目前只做纵向近似（`NativeAppListView` 里 HIVE 的
-  `columns = 1`），环状布局的二维落点要单独算。
+- **拖拽重排的落点**：已实现 —— `NativeHiveLayoutManager.slotCenterFor()` 按环状几何
+  给出某个 adapter 位置的二维槽心，`NativeAppListView.fallbackDragPreviewSlot` 的 HIVE
+  分支用它算「目标槽心 − 源槽心」的位移向量，不再走 `columns = 1` 的纵向近似。
+  （几何尚未建立的极端情况仍按格距兜底。）
 - **入场动效**：参考实现的 `playAppleWatchEntrance` 只是 `resetAppAnimations`，
   并没有真正的入场动画，所以没抄。

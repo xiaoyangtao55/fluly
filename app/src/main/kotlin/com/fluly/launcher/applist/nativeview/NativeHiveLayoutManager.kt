@@ -90,6 +90,26 @@ internal class NativeHiveLayoutManager(
     /** 回弹 / 表冠动画的测试要把 pan 和真实几何对上，只读出口。 */
     internal fun geometryForTest(): NativeAppGridGeometry? = currentGeometryOrNull()
 
+    /**
+     * 某个 adapter 位置在盘上的**固定布局槽**中心（父容器坐标，含 pan 与 zoom，不含
+     * 任何拖拽预览位移），写入 [out] 的 `[0]=centerX`、`[1]=centerY`。
+     *
+     * 拖拽重排时用它算「二维落点」：目标槽中心减源槽中心就是邻居该让位的位移向量。
+     * 之所以单独暴露而不是读已挂载子项，是因为环状盘的槽位是极角分布，一旦目标槽的
+     * 视图恰好在瞬时态没挂上（重排动画、首帧），就必须按几何求二维坐标 —— 不能再像
+     * 普通列表那样按 `columns` 折算成纵向位移。
+     *
+     * 返回 false 表示位置越界或几何尚未建立，调用方退回自己的估算。
+     */
+    internal fun slotCenterFor(position: Int, out: FloatArray): Boolean {
+        if (out.size < 2) return false
+        val geometry = currentGeometryOrNull() as? NativeHiveGeometry ?: return false
+        if (position < 0 || position >= geometry.itemCount) return false
+        out[0] = geometry.centerX(position)
+        out[1] = geometry.screenCenterY(position, currentRenderedScrollOffsetPx())
+        return true
+    }
+
     override fun hasSameGeometryConfig(
         config: NativeAppListConfig,
     ): Boolean =

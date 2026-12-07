@@ -163,6 +163,34 @@ class NativeHiveLayoutManagerTest {
     }
 
     @Test
+    fun hiveSlotCenterForResolvesTwoDimensionalRingPositions() {
+        val (_, layoutManager) = buildList(itemCount = 7)
+        val center = FloatArray(2)
+        val first = FloatArray(2)
+        val second = FloatArray(2)
+
+        // 7 个应用恰好铺满环 0 + 环 1，包围盒对称，盘心那一格落在视口正中。
+        assertTrue(layoutManager.slotCenterFor(0, center))
+        assertEquals(233f, center[0], 0.5f)
+        assertEquals(233f, center[1], 0.5f)
+
+        // 环 1 的相邻两格在两个轴上都分开 —— 拖拽落点是真正的二维坐标，不是纵向近似。
+        assertTrue(layoutManager.slotCenterFor(1, first))
+        assertTrue(layoutManager.slotCenterFor(2, second))
+        assertTrue(
+            "dx=${abs(first[0] - second[0])} 该有横向分量",
+            abs(first[0] - second[0]) > 1f,
+        )
+        assertTrue(
+            "dy=${abs(first[1] - second[1])} 该有纵向分量",
+            abs(first[1] - second[1]) > 1f,
+        )
+
+        // 越界位置拿不到槽心，调用方据此退回兜底估算。
+        assertFalse(layoutManager.slotCenterFor(7, first))
+    }
+
+    @Test
     fun scrollToPositionCentresASlotThatFitsInThePanRange() {
         val (_, layoutManager) = buildList()
 

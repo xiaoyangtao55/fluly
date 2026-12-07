@@ -305,6 +305,9 @@ class NativeAppListView @JvmOverloads constructor(
     private var hasLastReorderProbe = false
     private var lastReorderProbeX = 0f
     private var lastReorderProbeY = 0f
+    // 环形蜂窝拖拽落点用的复用缓冲（源槽 / 目标槽中心），避免每帧分配 FloatArray。
+    private val hivePreviewSourceSlot = FloatArray(2)
+    private val hivePreviewTargetSlot = FloatArray(2)
     private val topFadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bottomFadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var topFadeHeight = 0f
@@ -1597,7 +1600,8 @@ class NativeAppListView @JvmOverloads constructor(
             )
             val destination = slots[previewPosition] ?: fallbackDragPreviewSlot(
                 origin = origin,
-                positionDelta = previewPosition - originalPosition,
+                originalPosition = originalPosition,
+                previewPosition = previewPosition,
             )
             moves += NativeDragPreviewMove(
                 row = row,
@@ -1652,7 +1656,8 @@ class NativeAppListView @JvmOverloads constructor(
         }
         val target = destination ?: fallbackDragPreviewSlot(
             origin = origin,
-            positionDelta = previewPosition - originalPosition,
+            originalPosition = originalPosition,
+            previewPosition = previewPosition,
         )
         row.setPreviewTranslation(
             target.centerX - origin.centerX,
@@ -1663,9 +1668,28 @@ class NativeAppListView @JvmOverloads constructor(
 
     private fun fallbackDragPreviewSlot(
         origin: NativeDragPreviewSlot,
-        positionDelta: Int,
+        originalPosition: Int,
+        previewPosition: Int,
     ): NativeDragPreviewSlot {
         val config = currentConfig.value
+        // 环形蜂窝是极角分布的二维盘，没有「列」。按真实几何求目标槽中心与源槽中心
+        // 的差，作为邻居让位的位移向量；这样即使目标槽的视图瞬时没挂上，落点也是精确
+        // 的二维坐标，而不是像普通列表那样折算成纵向近似。
+        if (config.presentation == NativeAppListPresentation.HIVE) {
+            val hive = layoutManager as? NativeHiveLayoutManager
+            if (hive != null &&
+                hive.slotCenterFor(previewPosition, hivePreviewTargetSlot) &&
+                hive.slotCenterFor(originalPosition, hivePreviewSourceSlot)
+            ) {
+                return NativeDragPreviewSlot(
+                    centerX = origin.centerX +
+                        (hivePreviewTargetSlot[0] - hivePreviewSourceSlot[0]),
+                    centerY = origin.centerY +
+                        (hivePreviewTargetSlot[1] - hivePreviewSourceSlot[1]),
+                )
+            }
+        }
+        val positionDelta = previewPosition - originalPosition
         val distance = when (config.presentation) {
             NativeAppListPresentation.LINEAR -> config.rowHeightPx.toFloat()
             NativeAppListPresentation.STAGGERED_GRID ->
@@ -1677,7 +1701,8 @@ class NativeAppListView @JvmOverloads constructor(
             NativeAppListPresentation.RING ->
                 config.ringCellSizePx.takeIf { it > 0f }
                     ?: config.iconSizePx.toFloat()
-            // 环状蜂窝没有行列，预览位移按一个格距估算；真正的落点由环形几何决定。
+            // 环状蜂窝的精确二维落点在上面的几何分支里算；走到这里说明几何还没建立，
+            // 只能按一个格距兜底。
             NativeAppListPresentation.HIVE -> config.iconSizePx.toFloat()
             NativeAppListPresentation.DENSE_GRID ->
                 config.denseGridMinimumItemHeightPx
@@ -1694,7 +1719,7 @@ class NativeAppListView @JvmOverloads constructor(
                 config.staggeredGridNarrowColumns.coerceAtLeast(1)
             NativeAppListPresentation.FLOW -> config.flowColumns.coerceAtLeast(1)
             NativeAppListPresentation.RING -> config.staggeredGridNarrowColumns.coerceAtLeast(1)
-            // 环状蜂窝是二维排布，没有「列」这个概念；拖拽预览只做纵向近似。
+            // 环状蜂窝的精确二维落点见上面的几何分支；几何不可用时才退回单列纵向兜底。
             NativeAppListPresentation.HIVE -> 1
             NativeAppListPresentation.DENSE_GRID -> config.denseGridColumns.coerceAtLeast(1)
         }
