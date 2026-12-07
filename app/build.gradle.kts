@@ -67,6 +67,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 让 Debug 与 Release 以不同包名安装，可在同一台设备共存。
+            // 相关包名引用（FileProvider authority 等）都用 ${applicationId}，
+            // 仅 shortcuts.xml 例外，已在 src/debug 下覆盖。
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
