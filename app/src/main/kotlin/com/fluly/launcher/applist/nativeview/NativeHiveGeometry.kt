@@ -70,6 +70,8 @@ internal class NativeHiveGeometry private constructor(
     val contentWidthPx: Float,
     val contentHeightPx: Float,
     val placements: List<NativeHivePlacement>,
+    /** 轴向坐标 → adapter 位置。反向命中（触点 → 格位）用它做常数时间查表。 */
+    private val positionByAxial: Map<Long, Int>,
 ) : NativeAppGridGeometry {
 
     /**
@@ -142,6 +144,10 @@ internal class NativeHiveGeometry private constructor(
 
     override val itemCount: Int
         get() = placements.size
+
+    /** 轴向坐标对应的格位；该格不存在（外环没铺满）时返回 -1。 */
+    fun positionAtAxial(q: Int, r: Int): Int =
+        positionByAxial[axialKey(q, r)] ?: -1
 
     override val itemWidthPx: Float
         get() = iconSizePx
@@ -232,8 +238,12 @@ internal class NativeHiveGeometry private constructor(
                 contentWidthPx = (maxX - minX) + icon,
                 contentHeightPx = (maxY - minY) + icon,
                 placements = placements,
+                positionByAxial = placements.associate { axialKey(it.q, it.r) to it.position },
             ).also { it.setZoom(zoom.coerceIn(HIVE_MIN_ZOOM, HIVE_MAX_ZOOM)) }
         }
+
+        private fun axialKey(q: Int, r: Int): Long =
+            (q.toLong() shl 32) xor (r.toLong() and 0xffffffffL)
     }
 }
 
@@ -269,7 +279,7 @@ internal fun hiveSlots(count: Int): List<HiveSlot> {
 }
 
 /** 第 [ring] 环的全部轴向坐标（6·ring 个）。 */
-private fun ringCoordinates(ring: Int): List<Pair<Int, Int>> {
+internal fun ringCoordinates(ring: Int): List<Pair<Int, Int>> {
     if (ring <= 0) return listOf(0 to 0)
     val out = ArrayList<Pair<Int, Int>>(6 * ring)
     for (q in -ring..ring) {

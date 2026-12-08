@@ -308,6 +308,9 @@ class NativeAppListView @JvmOverloads constructor(
     // 环形蜂窝拖拽落点用的复用缓冲（源槽 / 目标槽中心），避免每帧分配 FloatArray。
     private val hivePreviewSourceSlot = FloatArray(2)
     private val hivePreviewTargetSlot = FloatArray(2)
+    // 环形蜂窝命中用的复用缓冲：几何反查得到的最近槽与当前源槽中心。
+    private val hiveHitBestSlot = FloatArray(2)
+    private val hiveHitSourceSlot = FloatArray(2)
     private val topFadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bottomFadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var topFadeHeight = 0f
@@ -1926,6 +1929,21 @@ class NativeAppListView @JvmOverloads constructor(
                 )
             }
             keyAtPoint(probeX, probeY)?.let { return it }
+            if (currentConfig.value.presentation == NativeAppListPresentation.HIVE) {
+                val hive = layoutManager as? NativeHiveLayoutManager
+                val excludedPosition = draggedSourceKey
+                    ?.let(::holderForKey)
+                    ?.bindingAdapterPosition
+                    ?: -1
+                val position = hive?.positionAt(
+                    x = probeX,
+                    y = probeY,
+                    directionX = directionX,
+                    directionY = directionY,
+                    excludedPosition = excludedPosition,
+                ) ?: -1
+                if (position >= 0) return nativeAdapter.keyAtPositionOrNull(position)
+            }
             val manager = layoutManager as? NativeSpatialAppListLayoutManager ?: return null
             val excludedPosition = draggedSourceKey
                 ?.let(::holderForKey)
@@ -1951,6 +1969,43 @@ class NativeAppListView @JvmOverloads constructor(
             directionX: Float,
             directionY: Float,
         ): Int {
+            // 环形蜂窝：按盘面几何反查最近格位（常数次查表），不再扫全部子项。
+            // 源槽的「粘滞」处理与原实现保持一致：源槽和最近槽只差 0.18 个图标以内、
+            // 且触点正在朝最近槽方向移动时，才把命中切到最近槽。
+            if (currentConfig.value.presentation == NativeAppListPresentation.HIVE) {
+                val hive = layoutManager as? NativeHiveLayoutManager
+                if (hive != null) {
+                    val bestPosition = hive.positionAt(x, y, directionX, directionY)
+                    if (bestPosition >= 0) {
+                        val sourcePosition = draggedSourceKey
+                            ?.let { dragPreviewOrder.indexOf(it) } ?: -1
+                        if (sourcePosition in dragPreviewOrder.indices &&
+                            sourcePosition != bestPosition &&
+                            hive.slotCenterFor(bestPosition, hiveHitBestSlot) &&
+                            hive.slotCenterFor(sourcePosition, hiveHitSourceSlot)
+                        ) {
+                            val bestDistance = hypot(
+                                x - hiveHitBestSlot[0],
+                                y - hiveHitBestSlot[1],
+                            )
+                            val sourceDistance = hypot(
+                                x - hiveHitSourceSlot[0],
+                                y - hiveHitSourceSlot[1],
+                            )
+                            if (sourceDistance <= bestDistance +
+                                currentConfig.value.iconSizePx.toFloat()
+                                    .coerceAtLeast(1f) * 0.18f
+                            ) {
+                                val towardNeighbour =
+                                    directionX * (hiveHitBestSlot[0] - hiveHitSourceSlot[0]) +
+                                        directionY * (hiveHitBestSlot[1] - hiveHitSourceSlot[1])
+                                return if (towardNeighbour > 0.0001f) bestPosition else sourcePosition
+                            }
+                        }
+                        return bestPosition
+                    }
+                }
+            }
             var bestPosition = -1
             var bestDistance = Float.MAX_VALUE
             var bestCenterX = 0f

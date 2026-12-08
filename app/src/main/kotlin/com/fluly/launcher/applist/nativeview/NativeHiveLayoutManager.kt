@@ -6,6 +6,7 @@ import android.view.ViewConfiguration
 import android.widget.OverScroller
 import androidx.recyclerview.widget.RecyclerView
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -118,6 +119,101 @@ internal class NativeHiveLayoutManager(
         return true
     }
 
+    /**
+     * 触点最近的格位（adapter 位置），拖拽重排命中用。
+     *
+     * 拖拽时每个 MOVE 都要找一次落点。子项全部 attach 的设计下按子项中心线性扫描是
+     * 170 次距离计算；这里把触点反解成轴向坐标，做一次立方体取整再探 0~2 圈邻居，
+     * 常态是常数次查表。只有触点落在盘外、探不到格位时才退回一次线性扫描。
+     *
+     * [directionX] / [directionY] 是这次触点相对上一次的位移，用于和原有子项扫描
+     * 完全一致的「同距偏向前方」判定（`nativeReorderTiePrefersForwardCandidate`）。
+     * [excludedPosition] 用于非预览阶段排除正在拖动的源格位。
+     */
+    internal fun positionAt(
+        x: Float,
+        y: Float,
+        directionX: Float = 0f,
+        directionY: Float = 0f,
+        excludedPosition: Int = -1,
+    ): Int {
+        val geometry = currentGeometryOrNull() as? NativeHiveGeometry ?: return -1
+        val zoom = geometry.zoom
+        val pitch = geometry.pitchPx
+        if (geometry.itemCount == 0 || zoom <= 0f || pitch <= 0f) return -1
+        if (!x.isFinite() || !y.isFinite()) return -1
+        val rowPitch = HIVE_ROW_RATIO * pitch
+        if (rowPitch <= 0f) return -1
+        // 反解：屏幕坐标 → 未缩放几何坐标 → 轴向浮点坐标。
+        val gx = (x - width / 2f) / zoom - geometry.panX
+        val gy = (y - height / 2f) / zoom - geometry.panY
+        val approximateR = gy / rowPitch
+        val approximateQ = gx / pitch - approximateR / 2f
+        var cubeX = approximateQ
+        var cubeZ = approximateR
+        var cubeY = -cubeX - cubeZ
+        var roundedX = cubeX.roundToInt()
+        var roundedY = cubeY.roundToInt()
+        var roundedZ = cubeZ.roundToInt()
+        val diffX = abs(roundedX - cubeX)
+        val diffY = abs(roundedY - cubeY)
+        val diffZ = abs(roundedZ - cubeZ)
+        if (diffX > diffY && diffX > diffZ) {
+            roundedX = -roundedY - roundedZ
+        } else if (diffY > diffZ) {
+            roundedY = -roundedX - roundedZ
+        } else {
+            roundedZ = -roundedX - roundedY
+        }
+
+        var bestPosition = -1
+        var bestDistance = Float.MAX_VALUE
+        var bestCenterX = 0f
+        var bestCenterY = 0f
+        fun consider(position: Int) {
+            if (position < 0 || position == excludedPosition) return
+            val placement = geometry.placements[position]
+            val centerX = width / 2f + (placement.centerX + geometry.panX) * zoom
+            val centerY = height / 2f + (placement.centerY + geometry.panY) * zoom
+            val distance = hypot(x - centerX, y - centerY)
+            if (
+                bestPosition < 0 ||
+                distance < bestDistance ||
+                nativeReorderTiePrefersForwardCandidate(
+                    candidateDistance = distance,
+                    bestDistance = bestDistance,
+                    candidateCenterX = centerX,
+                    candidateCenterY = centerY,
+                    bestCenterX = bestCenterX,
+                    bestCenterY = bestCenterY,
+                    directionX = directionX,
+                    directionY = directionY,
+                )
+            ) {
+                bestPosition = position
+                bestDistance = distance
+                bestCenterX = centerX
+                bestCenterY = centerY
+            }
+        }
+
+        var offset = 0
+        while (offset < HIVE_PROBE_OFFSETS.size) {
+            consider(
+                geometry.positionAtAxial(
+                    roundedX + HIVE_PROBE_OFFSETS[offset],
+                    roundedZ + HIVE_PROBE_OFFSETS[offset + 1],
+                ),
+            )
+            offset += 2
+        }
+        if (bestPosition < 0) {
+            // 触点在盘外（角落、越界拖动）：退回一次线性扫描，语义与旧的子项扫描一致。
+            for (position in 0 until geometry.itemCount) consider(position)
+        }
+        return bestPosition
+    }
+
     override fun hasSameGeometryConfig(
         config: NativeAppListConfig,
     ): Boolean =
@@ -145,18 +241,97 @@ internal class NativeHiveLayoutManager(
     )
 
     override fun onLayoutChildren(recycler: RecyclerView.Recycler, state: RecyclerView.State) {
+        // 装 / 卸应用会改 itemCount，盘心按新包围盒重算，所有格位的相对坐标随之改变。
+        // 不锚定的话整张盘会平移半格。先在旧布局里记住屏内最靠近中心的那一项，布局
+        // 完成后把 pan 调到让它回到原来的屏幕位置。
+        val anchor = captureItemAnchorOnCountChange(state.itemCount)
         super.onLayoutChildren(recycler, state)
         val geometry = currentGeometryOrNull() as? NativeHiveGeometry ?: return
         // 几何实例是重建出来的（配置/视口/应用数量变了），它的 pan 从 0 开始；交互
         // 状态留在这个 LayoutManager 上，所以重排之后要装回去 —— 否则拖动到一半
         // 改设置、换表盘，盘面会瞬间弹回中心。
+        val anchoredPan = anchor?.let { resolveAnchorPan(it, geometry) }
         geometry.setPan(
-            renderedPanX.coerceIn(-geometry.maxPanX, geometry.maxPanX),
-            renderedPanY.coerceIn(-geometry.maxPanY, geometry.maxPanY),
+            (anchoredPan?.get(0) ?: renderedPanX)
+                .coerceIn(-geometry.maxPanX, geometry.maxPanX),
+            (anchoredPan?.get(1) ?: renderedPanY)
+                .coerceIn(-geometry.maxPanY, geometry.maxPanY),
         )
         // 缩放是重新布局而不是等比位移，两轴位移量都不一样，不能走 offsetChildren。
         renderedZoom = geometry.zoom
         relayoutAllChildren(geometry)
+    }
+
+    private data class ItemAnchor2D(
+        val stableId: Long,
+        val screenX: Float,
+        val screenY: Float,
+    )
+
+    /**
+     * itemCount 变化时，取屏内离视口中心最近、且有 stable id 的子项作为二维锚点。
+     * 数量没变、没有稳定 id、或首帧没有子项时返回 null，走原来的 pan 保留逻辑。
+     */
+    private fun captureItemAnchorOnCountChange(itemCount: Int): ItemAnchor2D? {
+        val previous = currentGeometryOrNull() as? NativeHiveGeometry ?: return null
+        if (previous.itemCount <= 0 || previous.itemCount == itemCount) return null
+        val recyclerView = attachedRecyclerViewOrNull() ?: return null
+        val adapter = recyclerView.adapter ?: return null
+        if (!adapter.hasStableIds() || childCount == 0) return null
+        val viewportCenterX = width / 2f
+        val viewportCenterY = height / 2f
+        var bestView: View? = null
+        var bestX = 0f
+        var bestY = 0f
+        var bestDistance = Float.MAX_VALUE
+        for (index in 0 until childCount) {
+            val child = getChildAt(index) ?: continue
+            if (child.visibility != View.VISIBLE) continue
+            val row = child as? NativeAppListRowView
+            val centerX = row?.iconCenterXInParentForHitTest()
+                ?: (getDecoratedLeft(child) + getDecoratedMeasuredWidth(child) / 2f)
+            val centerY = row?.iconCenterYInParentForHitTest()
+                ?: (getDecoratedTop(child) + getDecoratedMeasuredHeight(child) / 2f)
+            val dx = centerX - viewportCenterX
+            val dy = centerY - viewportCenterY
+            val distance = dx * dx + dy * dy
+            if (distance < bestDistance) {
+                bestDistance = distance
+                bestView = child
+                bestX = centerX
+                bestY = centerY
+            }
+        }
+        val anchored = bestView ?: return null
+        val stableId = recyclerView.getChildViewHolder(anchored).itemId
+        if (stableId == RecyclerView.NO_ID) return null
+        return ItemAnchor2D(stableId, bestX, bestY)
+    }
+
+    /** 让锚点项在新几何里回到原屏幕位置所需的 pan；锚点已被删除时返回 null。 */
+    private fun resolveAnchorPan(
+        anchor: ItemAnchor2D,
+        geometry: NativeHiveGeometry,
+    ): FloatArray? {
+        val recyclerView = attachedRecyclerViewOrNull() ?: return null
+        val adapter = recyclerView.adapter ?: return null
+        var position = -1
+        var index = 0
+        while (index < adapter.itemCount) {
+            if (adapter.getItemId(index) == anchor.stableId) {
+                position = index
+                break
+            }
+            index++
+        }
+        if (position !in 0 until geometry.itemCount) return null
+        val zoom = geometry.zoom
+        if (zoom <= 0f) return null
+        val placement = geometry.placements[position]
+        return floatArrayOf(
+            (anchor.screenX - geometry.viewportWidthPx / 2f) / zoom - placement.centerX,
+            (anchor.screenY - geometry.viewportHeightPx / 2f) / zoom - placement.centerY,
+        )
     }
 
     override fun canScrollHorizontally(): Boolean = true
@@ -644,3 +819,12 @@ internal class NativeHiveLayoutManager(
 
 /** 剔除余量，按图标边长的比例。半格左右，避免边缘格在进出时闪。 */
 internal const val HIVE_CULL_MARGIN_RATIO: Float = 1.5f
+
+/**
+ * 反查命中要探的轴向偏移：0~2 圈共 19 个格（含中心），每两个一组 `(q, r)`。
+ * 预先展开成数组，拖动时每次 MOVE 不用再生成环坐标列表。
+ */
+private val HIVE_PROBE_OFFSETS: IntArray = (0..2)
+    .flatMap { ringCoordinates(it) }
+    .flatMap { (q, r) -> listOf(q, r) }
+    .toIntArray()

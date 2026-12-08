@@ -110,6 +110,79 @@ class NativeHiveLayoutManagerTest {
     }
 
     @Test
+    fun hitTestResolvesNearestSlotFromGeometry() {
+        val (_, layoutManager) = buildList(itemCount = 37)
+        val center = FloatArray(2)
+
+        // 每个格心附近都应命中它自己。
+        for (position in listOf(0, 1, 5, 19, 36)) {
+            assertTrue(layoutManager.slotCenterFor(position, center))
+            assertEquals(
+                "position=$position",
+                position,
+                layoutManager.positionAt(center[0] + 2f, center[1] - 2f),
+            )
+        }
+
+        // 缩放 / 平移之后同一套反查仍然成立。
+        assertTrue(layoutManager.pinchBy(1.25f, 233f, 233f))
+        assertTrue(layoutManager.slotCenterFor(19, center))
+        assertEquals(19, layoutManager.positionAt(center[0], center[1]))
+
+        // 触点远在盘外时退回线性扫描，仍给出一个有效格位而不是 -1。
+        assertTrue(layoutManager.positionAt(-5000f, -5000f) >= 0)
+
+        // 排除源格位后不会再返回它。
+        assertTrue(layoutManager.slotCenterFor(19, center))
+        assertTrue(layoutManager.positionAt(center[0], center[1], excludedPosition = 19) != 19)
+    }
+
+    @Test
+    fun installingAnItemKeepsTheVisibleDiscAnchored() {
+        val (recyclerView, layoutManager) = buildList(itemCount = 37)
+        recyclerView.itemAnimator = null
+        recyclerView.scrollBy(0, -140)
+
+        // 与 LM 捕获锚点时的口径一致：屏内可见、离视口中心最近的那一项。
+        var anchorView: View? = null
+        var anchorX = 0f
+        var anchorY = 0f
+        var best = Float.MAX_VALUE
+        for (index in 0 until recyclerView.childCount) {
+            val child = recyclerView.getChildAt(index)
+            if (child.visibility != View.VISIBLE) continue
+            val cx = child.left + child.width / 2f
+            val cy = child.top + child.height / 2f
+            val distance = (cx - 233f) * (cx - 233f) + (cy - 233f) * (cy - 233f)
+            if (distance < best) {
+                best = distance
+                anchorView = child
+                anchorX = cx
+                anchorY = cy
+            }
+        }
+        assertTrue("应至少有一个可见子项", anchorView != null)
+        val anchorPosition = recyclerView.getChildAdapterPosition(requireNotNull(anchorView))
+        assertTrue(anchorPosition >= 0)
+
+        // 追加一个应用：itemCount 变化，包围盒重算，所有格位相对盘心都会平移。
+        val adapter = recyclerView.adapter as FakeAdapter
+        adapter.appendItem()
+        recyclerView.measure(
+            View.MeasureSpec.makeMeasureSpec(466, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(466, View.MeasureSpec.EXACTLY),
+        )
+        recyclerView.layout(0, 0, 466, 466)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val geometry = layoutManager.geometryForTest() as NativeHiveGeometry
+        assertEquals(38, geometry.itemCount)
+        // 锚点项必须留在原来的屏幕位置，而不是跟着新包围盒整体跳半格。
+        assertEquals(anchorX, geometry.centerX(anchorPosition), 2f)
+        assertEquals(anchorY, geometry.screenCenterY(anchorPosition, 0f), 2f)
+    }
+
+    @Test
     fun dragMovesTheDiscAndReportsWhatItConsumed() {
         val (recyclerView, layoutManager) = buildList()
 
@@ -343,12 +416,23 @@ class NativeHiveLayoutManagerTest {
         assertEquals(40f / zoom, layoutManager.panYForTest, 1.5f)
     }
 
-    private class FakeAdapter(private val count: Int) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private class FakeAdapter(private var count: Int) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        init {
+            setHasStableIds(true)
+        }
+
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder =
             object : RecyclerView.ViewHolder(View(parent.context)) {}
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
 
         override fun getItemCount(): Int = count
+
+        override fun getItemId(position: Int): Long = position.toLong()
+
+        fun appendItem() {
+            count++
+            notifyItemInserted(count - 1)
+        }
     }
 }
