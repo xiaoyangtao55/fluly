@@ -49,6 +49,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -441,161 +442,198 @@ internal fun SettingsPageScaffold(
         }
         }
 
-        // 统一可折叠标题浮动层：同一组元素随滚动变换，紧凑态 18sp，返回键视觉 80%，点击区 48dp
+        // 统一可折叠标题浮动层：同一组元素随滚动变换，紧凑态 18sp，返回键视觉 80%，点击区 48dp。
+        //
+        // 进度只作为 State 往下传，页面体**不读它的值**。这里和 LazyColumn 的 item 登记
+        // 是同一个重组作用域，读一次就等于「滚动头 48dp 内每帧重启整页」：每帧重建
+        // ~25 个 item lambda、可见行全部重组 —— 设置页一起步就卡就是它。
         val headerPlaceholderHeight = if (settingsRoundScreen) 56.dp else 48.dp
         val collapseDistancePx = with(density) { headerPlaceholderHeight.toPx() }
-        val collapseProgress by remember(listState) {
+        val collapseProgress = remember(listState) {
             derivedStateOf {
                 if (listState.firstVisibleItemIndex > 0) 1f
                 else (listState.firstVisibleItemScrollOffset / collapseDistancePx).coerceIn(0f, 1f)
             }
         }
-        val topSafeInset = safeDrawingPadding.calculateTopPadding()
-        val gradientHeight = topSafeInset + 64.dp
-        val gradientAlpha = (0.75f + 0.25f * collapseProgress).coerceIn(0f, 1f)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(gradientHeight)
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        colors = listOf(
-                            launcherStyle.screenBackground.copy(alpha = gradientAlpha),
-                            launcherStyle.screenBackground.copy(alpha = gradientAlpha * 0.9f),
-                            launcherStyle.screenBackground.copy(alpha = gradientAlpha * 0.4f),
-                            androidx.compose.ui.graphics.Color.Transparent,
-                        ),
-                    ),
-                ),
+        SettingsCollapsingHeader(
+            title = title,
+            onBack = onBack,
+            collapseProgress = collapseProgress,
+            topSafeInset = safeDrawingPadding.calculateTopPadding(),
+            leftSafeInset = leftSafeInset,
+            roundScreen = settingsRoundScreen,
         )
 
-        val compactTop = if (settingsRoundScreen) 6.dp else topSafeInset + 4.dp
-        val expandedTop = if (settingsRoundScreen) 22.dp else topSafeInset + 16.dp
-        val currentTop = androidx.compose.ui.unit.lerp(expandedTop, compactTop, collapseProgress)
-        val largeTitleSp = if (settingsRoundScreen) 24f else 26f
-        val compactTitleSp = 18f
-        val titleScale = 1f + (largeTitleSp / compactTitleSp - 1f) * (1f - collapseProgress)
-        val backVisualScale = 1f - 0.20f * collapseProgress
-        val horizontalSafeInset = if (settingsRoundScreen) 24.dp else 16.dp
+    }
+}
 
-        // 圆屏展开态标题必须回到屏幕中心（老师报的「标题跑到左边」）。这里从 Row
-        // 换成 Box：返回键降级为左侧覆盖层，标题独立占满整行、两侧留同样宽度 ——
-        // 只有标题的可用框关于屏幕中线**对称**，TextAlign.Center 才真的落在表盘中心。
-        // 之前用 Row + weight(1f)，标题框被返回键挤到右边，Center 也会整体偏右。
-        //
-        // 收缩要「丝滑收进左上角」：TextAlign 是离散枚举，没法按进度插值，用阈值
-        // 切换会在滚动中点跳一下。所以文字始终保持 Center，靠 translationX 把
-        // 「居中位置 → 左对齐位置」这条位移按 collapseProgress 连续插值。
-        // 位移量 = (可用宽度 - 文字宽度) / 2，两个宽都由 onSizeChanged 实测。
-        var headerInnerWidthPx by remember { mutableFloatStateOf(0f) }
-        var headerTitleWidthPx by remember { mutableFloatStateOf(0f) }
-        val titleDriftPx = if (settingsRoundScreen) {
-            ((headerInnerWidthPx - headerTitleWidthPx) / 2f).coerceAtLeast(0f)
-        } else {
-            0f
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset { androidx.compose.ui.unit.IntOffset(0, with(density) { currentTop.toPx() }.toInt()) }
-                .padding(horizontal = horizontalSafeInset + leftSafeInset),
-        ) {
-            if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-                androidx.compose.material3.IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.common_back),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.graphicsLayer {
-                            scaleX = backVisualScale
-                            scaleY = backVisualScale
-                        },
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .size(48.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onBack,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .graphicsLayer {
-                                scaleX = backVisualScale
-                                scaleY = backVisualScale
-                            }
-                            .clip(CircleShape)
-                            .background(launcherStyle.topBarChipColor),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            OfficialMiuixIcons.OfficialBack,
-                            contentDescription = stringResource(R.string.common_back),
-                            tint = launcherStyle.topBarTextColor,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
+/**
+ * 浮动折叠标题：顶部渐隐遮罩 + 返回键 + 大标题。
+ *
+ * 单独成组件是为了把 [collapseProgress] 的读取关在这一层。放在
+ * [SettingsPageScaffold] 体内读，会连带重启整个页面（含 LazyColumn 的 item
+ * 登记）：滚动头 48dp 内每帧重建全部 item lambda、可见行全部重组。
+ *
+ * 这里每帧重组是**预期**的：只有十来个节点，而且是纯绘制属性变化，不碰布局。
+ */
+@Composable
+private fun SettingsCollapsingHeader(
+    title: String,
+    onBack: () -> Unit,
+    collapseProgress: State<Float>,
+    topSafeInset: Dp,
+    leftSafeInset: Dp,
+    roundScreen: Boolean,
+) {
+    val launcherStyle = LauncherTheme.style
+    val density = LocalDensity.current
+    // 唯一的读取点：订阅只落在本组件的重组作用域里。
+    val progress = collapseProgress.value
 
-            }
+    val gradientHeight = topSafeInset + 64.dp
+    val gradientAlpha = (0.75f + 0.25f * progress).coerceIn(0f, 1f)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(gradientHeight)
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    colors = listOf(
+                        launcherStyle.screenBackground.copy(alpha = gradientAlpha),
+                        launcherStyle.screenBackground.copy(alpha = gradientAlpha * 0.9f),
+                        launcherStyle.screenBackground.copy(alpha = gradientAlpha * 0.4f),
+                        androidx.compose.ui.graphics.Color.Transparent,
+                    ),
+                ),
+            ),
+    )
 
-            // 标题用「外层 Box 居中 + 内层 Text 自身宽度」两段测量：
-            // headerInnerWidthPx 是去掉返回键占位后**可用的整行宽度**，
-            // headerTitleWidthPx 是文字**实际渲染宽度**。两者之差的一半，正好是
-            // 「居中位置」到「左对齐位置」的距离，按 collapseProgress 线性插值后
-            // 写成 translationX，就是老师要的平滑收进左上角。
-            Box(
-                modifier = Modifier
-                    // Box 不再提供 Row 的 CenterVertically，这里显式垂直居中，
-                    // 否则标题会贴到 48dp 返回键的顶边。
-                    .align(if (settingsRoundScreen) Alignment.Center else Alignment.CenterStart)
-                    .fillMaxWidth()
-                    // 左侧 56dp = 返回键 48dp + 原来的 8dp 间距，别让文字压到按钮上。
-                    // 圆屏右侧再留同样宽度，标题框才关于屏幕中线对称。
-                    .padding(
-                        start = 56.dp,
-                        end = if (settingsRoundScreen) 56.dp else 0.dp,
-                    )
-                    .onSizeChanged { headerInnerWidthPx = it.width.toFloat() },
-                contentAlignment = if (settingsRoundScreen) Alignment.Center else Alignment.CenterStart,
+    val compactTop = if (roundScreen) 6.dp else topSafeInset + 4.dp
+    val expandedTop = if (roundScreen) 22.dp else topSafeInset + 16.dp
+    val currentTop = androidx.compose.ui.unit.lerp(expandedTop, compactTop, progress)
+    val largeTitleSp = if (roundScreen) 24f else 26f
+    val compactTitleSp = 18f
+    val titleScale = 1f + (largeTitleSp / compactTitleSp - 1f) * (1f - progress)
+    val backVisualScale = 1f - 0.20f * progress
+    val horizontalSafeInset = if (roundScreen) 24.dp else 16.dp
+
+    // 圆屏展开态标题必须回到屏幕中心（老师报的「标题跑到左边」）。这里从 Row
+    // 换成 Box：返回键降级为左侧覆盖层，标题独立占满整行、两侧留同样宽度 ——
+    // 只有标题的可用框关于屏幕中线**对称**，TextAlign.Center 才真的落在表盘中心。
+    // 之前用 Row + weight(1f)，标题框被返回键挤到右边，Center 也会整体偏右。
+    //
+    // 收缩要「丝滑收进左上角」：TextAlign 是离散枚举，没法按进度插值，用阈值
+    // 切换会在滚动中点跳一下。所以文字始终保持 Center，靠 translationX 把
+    // 「居中位置 → 左对齐位置」这条位移按 collapseProgress 连续插值。
+    // 位移量 = (可用宽度 - 文字宽度) / 2，两个宽都由 onSizeChanged 实测。
+    var headerInnerWidthPx by remember { mutableFloatStateOf(0f) }
+    var headerTitleWidthPx by remember { mutableFloatStateOf(0f) }
+    val titleDriftPx = if (roundScreen) {
+        ((headerInnerWidthPx - headerTitleWidthPx) / 2f).coerceAtLeast(0f)
+    } else {
+        0f
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .offset { androidx.compose.ui.unit.IntOffset(0, with(density) { currentTop.toPx() }.toInt()) }
+            .padding(horizontal = horizontalSafeInset + leftSafeInset),
+    ) {
+        if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
+            androidx.compose.material3.IconButton(
+                onClick = onBack,
+                modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
             ) {
-                Text(
-                    text = title,
-                    color = if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else launcherStyle.accentColor,
-                    style = if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-                        MaterialTheme.typography.titleLarge
-                    } else MaterialTheme.typography.titleMedium,
-                    fontSize = 18.sp,
-                    fontWeight = if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) FontWeight.Normal else FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .onSizeChanged { headerTitleWidthPx = it.width.toFloat() }
-                        .graphicsLayer {
-                            translationX = -titleDriftPx * collapseProgress
-                            scaleX = titleScale
-                            scaleY = titleScale
-                            // 展开态从中心缩放（贴合居中观感），收缩态改为从左边缩放
-                            // （贴合左上角紧凑观感）。同样按进度插值。
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
-                                if (settingsRoundScreen) 0.5f - 0.5f * collapseProgress else 0f,
-                                0.5f,
-                            )
-                        },
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.common_back),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = backVisualScale
+                        scaleY = backVisualScale
+                    },
                 )
             }
+        } else {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .size(48.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onBack,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .graphicsLayer {
+                            scaleX = backVisualScale
+                            scaleY = backVisualScale
+                        }
+                        .clip(CircleShape)
+                        .background(launcherStyle.topBarChipColor),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        OfficialMiuixIcons.OfficialBack,
+                        contentDescription = stringResource(R.string.common_back),
+                        tint = launcherStyle.topBarTextColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+
+        }
+
+        // 标题用「外层 Box 居中 + 内层 Text 自身宽度」两段测量：
+        // headerInnerWidthPx 是去掉返回键占位后**可用的整行宽度**，
+        // headerTitleWidthPx 是文字**实际渲染宽度**。两者之差的一半，正好是
+        // 「居中位置」到「左对齐位置」的距离，按 collapseProgress 线性插值后
+        // 写成 translationX，就是老师要的平滑收进左上角。
+        Box(
+            modifier = Modifier
+                // Box 不再提供 Row 的 CenterVertically，这里显式垂直居中，
+                // 否则标题会贴到 48dp 返回键的顶边。
+                .align(if (roundScreen) Alignment.Center else Alignment.CenterStart)
+                .fillMaxWidth()
+                // 左侧 56dp = 返回键 48dp + 原来的 8dp 间距，别让文字压到按钮上。
+                // 圆屏右侧再留同样宽度，标题框才关于屏幕中线对称。
+                .padding(
+                    start = 56.dp,
+                    end = if (roundScreen) 56.dp else 0.dp,
+                )
+                .onSizeChanged { headerInnerWidthPx = it.width.toFloat() },
+            contentAlignment = if (roundScreen) Alignment.Center else Alignment.CenterStart,
+        ) {
+            Text(
+                text = title,
+                color = if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
+                    MaterialTheme.colorScheme.onSurface
+                } else launcherStyle.accentColor,
+                style = if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
+                    MaterialTheme.typography.titleLarge
+                } else MaterialTheme.typography.titleMedium,
+                fontSize = 18.sp,
+                fontWeight = if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) FontWeight.Normal else FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .onSizeChanged { headerTitleWidthPx = it.width.toFloat() }
+                    .graphicsLayer {
+                        translationX = -titleDriftPx * progress
+                        scaleX = titleScale
+                        scaleY = titleScale
+                        // 展开态从中心缩放（贴合居中观感），收缩态改为从左边缩放
+                        // （贴合左上角紧凑观感）。同样按进度插值。
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
+                            if (roundScreen) 0.5f - 0.5f * progress else 0f,
+                            0.5f,
+                        )
+                    },
+            )
         }
     }
 }
