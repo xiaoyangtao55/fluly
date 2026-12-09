@@ -66,6 +66,7 @@ import com.fluly.launcher.data.repository.AppRepository
 import com.fluly.launcher.i18n.FlulyComponentActivity
 import com.fluly.launcher.iconpack.IconPackDescriptor
 import com.fluly.launcher.iconpack.IconPackScanner
+import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.ProvideGlobalUiScale
 import com.fluly.launcher.ui.theme.WatchLauncherTheme
 import com.fluly.launcher.util.RecentsVisibility
@@ -452,7 +453,7 @@ private fun PackIconCell(
     Box(
         modifier = Modifier
             .size(72.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(LauncherTheme.style.compactShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
