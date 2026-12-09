@@ -53,50 +53,39 @@ class LockScreenInteractionTest {
         }
     }
 
-    @Test fun `full screen intent is the primary path regardless of gate and overlay`() {
-        // FSI 是官方许可的后台拉起机制（来电全屏同款），且锁屏 Activity 带
-        // setShowWhenLocked，能盖在安全锁屏上——悬浮窗在安全锁屏期间会被系统
-        // 强制隐藏（mForceHideNonSystemOverlayWindow），所以 FSI 排第一。
+    @Test fun `saw grant takes the plain activity path so the screen stays dark`() {
+        // 保留 SYSTEM_ALERT_WINDOW 只为「后台启动豁免」：授权后熄屏可裸 startActivity
+        // 拉起 setShowWhenLocked 的 Activity，屏幕保持熄灭，不像 FSI 那样点亮屏幕。
+        assertEquals(
+            LockScreenAction.START_ACTIVITY,
+            lockScreenAction(
+                fullScreenIntentUsable = true,
+                overlayPermissionGranted = true,
+                enabled = true,
+                gateEligible = false,
+            ),
+        )
+    }
+
+    @Test fun `without saw, full screen intent is the fallback`() {
+        // 没有后台启动豁免时退回 FSI：官方许可的后台拉起方式，代价是可能点亮屏幕。
         assertEquals(
             LockScreenAction.NOTIFY_FULL_SCREEN,
             lockScreenAction(
                 fullScreenIntentUsable = true,
-                overlayPermitted = true,
+                overlayPermissionGranted = false,
                 enabled = true,
                 gateEligible = false,
             ),
         )
     }
 
-    @Test fun `overlay permission granted takes the overlay path when fsi unusable`() {
-        // 悬浮窗不经过 startActivity，不受后台启动限制约束，因此不依赖门禁：
-        // 从其他 App 里熄屏（令牌已被交互式 pause 撤销）同样走悬浮窗。
-        assertEquals(
-            LockScreenAction.SHOW_OVERLAY,
-            lockScreenAction(
-                fullScreenIntentUsable = false,
-                overlayPermitted = true,
-                enabled = true,
-                gateEligible = false,
-            ),
-        )
-        assertEquals(
-            LockScreenAction.SHOW_OVERLAY,
-            lockScreenAction(
-                fullScreenIntentUsable = false,
-                overlayPermitted = true,
-                enabled = true,
-                gateEligible = true,
-            ),
-        )
-    }
-
-    @Test fun `without fsi and overlay the legacy gate path is kept`() {
+    @Test fun `without saw and fsi the legacy gate path is kept`() {
         assertEquals(
             LockScreenAction.START_ACTIVITY,
             lockScreenAction(
                 fullScreenIntentUsable = false,
-                overlayPermitted = false,
+                overlayPermissionGranted = false,
                 enabled = true,
                 gateEligible = true,
             ),
@@ -105,7 +94,7 @@ class LockScreenInteractionTest {
             LockScreenAction.NONE,
             lockScreenAction(
                 fullScreenIntentUsable = false,
-                overlayPermitted = false,
+                overlayPermissionGranted = false,
                 enabled = true,
                 gateEligible = false,
             ),
@@ -117,7 +106,7 @@ class LockScreenInteractionTest {
             LockScreenAction.NONE,
             lockScreenAction(
                 fullScreenIntentUsable = true,
-                overlayPermitted = true,
+                overlayPermissionGranted = true,
                 enabled = false,
                 gateEligible = true,
             ),
@@ -126,7 +115,7 @@ class LockScreenInteractionTest {
             LockScreenAction.NONE,
             lockScreenAction(
                 fullScreenIntentUsable = false,
-                overlayPermitted = false,
+                overlayPermissionGranted = false,
                 enabled = false,
                 gateEligible = true,
             ),

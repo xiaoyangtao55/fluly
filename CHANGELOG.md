@@ -4,6 +4,13 @@
 [语义化版本](https://semver.org/lang/zh-CN/)。2.3.x 及更早的记录见
 [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md)。
 
+## [未发布]
+
+### 变更
+
+- 锁屏表盘改为后台直接拉起（不再走悬浮窗层），`SYSTEM_ALERT_WINDOW` 仅保留作后台启动豁免；
+  全屏意图通知降为未授权时的兜底；开关默认关闭，并在表盘已显示时去重，避免重复拉起
+
 ## [2.6.0] - 2026-12-09
 
 ### 新增

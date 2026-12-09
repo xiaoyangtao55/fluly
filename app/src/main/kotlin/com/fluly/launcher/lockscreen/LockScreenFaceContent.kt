@@ -40,11 +40,11 @@ internal suspend fun resolveLockScreenFaceDescriptor(
 }
 
 /**
- * 锁屏表盘的渲染主体，锁屏 Activity 与悬浮窗（[LockScreenFaceOverlay]）共用。
+ * 锁屏表盘的渲染主体，由 [LockScreenWatchFaceActivity] 承载。
  *
  * 只负责「给定快照 + descriptor 画什么」，不负责配置加载与可见性门控 ——
- * 那两件事由宿主按各自的生命周期决定（Activity 随 resume/pause，悬浮窗随
- * SCREEN_ON/OFF + Keyguard 状态）。熄屏时 `faceVisible=false` 会暂停渲染。
+ * 可见性由宿主按生命周期决定（Activity 随 resume/pause + 屏幕态）。熄屏时
+ * `faceVisible=false` 会暂停渲染。
  *
  * 认证之前的三条铁律（宿主侧同样约束，这里保底）：
  * - 通知角标/状态指示不出现（`hasNotifications=false`）

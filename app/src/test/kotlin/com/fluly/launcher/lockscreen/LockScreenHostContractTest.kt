@@ -15,7 +15,7 @@ class LockScreenHostContractTest {
         assertTrue(reuse.contains("setIntent(intent)"))
         assertTrue(reuse.contains("reloadConfiguration()"))
         assertTrue(activity.contains("configurationJob?.cancel()"))
-        // 渲染主体抽到了共享组合里，锁屏的权限请求守卫跟着搬过去（Activity 与悬浮窗共用）。
+        // 渲染主体抽到了共享组合里，锁屏的权限请求守卫跟着搬过去。
         val content = File(root, "app/src/main/kotlin/com/fluly/launcher/lockscreen/LockScreenFaceContent.kt").readText()
         assertTrue(content.contains("allowPermissionRequests = false"))
         assertTrue(activity.contains("LockScreenFaceContent("))
@@ -24,33 +24,25 @@ class LockScreenHostContractTest {
         assertTrue(runtime.contains("if (!permissionRequestsAllowed || prepared == null"))
     }
 
-    @Test fun overlayWindowStaysDisplayOnlyAndDisposesItsComposition() {
-        // 注释里写着 AOD 红线的原文，先剥离注释再断言「无实际使用」。
-        val overlay = stripComments(
-            File(root, "app/src/main/kotlin/com/fluly/launcher/lockscreen/LockScreenFaceOverlay.kt").readText(),
+    @Test fun overlayCarrierRemovedButSawRetainedForBalExemption() {
+        // 悬浮窗载体已删除：文件与 manifest 服务、FGS 权限都不该再出现。
+        assertFalse(
+            File(root, "app/src/main/kotlin/com/fluly/launcher/lockscreen/LockScreenFaceOverlay.kt").exists(),
         )
-        // 纯显示层：触摸穿透给 Keyguard，认证前这一层收不到任何输入。
-        assertTrue(overlay.contains("FLAG_NOT_TOUCHABLE"))
-        assertTrue(overlay.contains("TYPE_APPLICATION_OVERLAY"))
-        assertTrue(overlay.contains("canDrawOverlays"))
-        // AOD 红线：不得申请点亮屏幕或保持常亮。
-        assertFalse(overlay.contains("FLAG_KEEP_SCREEN_ON"))
-        assertFalse(overlay.contains("setTurnScreenOn"))
-        // 移除前必须走完生命周期，Compose 的 Recomposer 才会随之销毁。
-        assertTrue(overlay.contains("handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)"))
-        assertTrue(overlay.contains("ACTION_USER_PRESENT"))
-        // 持窗进程只有缓存优先级，LMK 会秒杀并带走窗口——保活 FGS 必须先于 addView。
-        assertTrue(overlay.contains("LockScreenFaceOverlayService.acquire(appContext)"))
-        assertTrue(overlay.contains("LockScreenFaceOverlayService.release(appContext)"))
+        assertFalse(
+            File(root, "app/src/main/kotlin/com/fluly/launcher/lockscreen/LockScreenFaceOverlayService.kt").exists(),
+        )
         val manifest = File(root, "app/src/main/AndroidManifest.xml").readText()
+        // SAW 保留，但只作「后台启动豁免」：仍需声明它才能拿到 BAL 豁免。
         assertTrue(manifest.contains("SYSTEM_ALERT_WINDOW"))
-        assertTrue(manifest.contains("FOREGROUND_SERVICE_SPECIAL_USE"))
-        assertTrue(manifest.contains("PROPERTY_SPECIAL_USE_FGS_SUBTYPE"))
+        assertFalse(manifest.contains("LockScreenFaceOverlayService"))
+        assertFalse(manifest.contains("FOREGROUND_SERVICE_SPECIAL_USE"))
+        assertFalse(manifest.contains("PROPERTY_SPECIAL_USE_FGS_SUBTYPE"))
     }
 
-    @Test fun lockScreenFaceUsesFullScreenIntentAsPrimaryPath() {
-        // 安全锁屏期间第三方悬浮窗被系统强制隐藏，FSI 通知拉起 setShowWhenLocked
-        // 的 Activity 是唯一能盖在 Keyguard 上的官方途径。
+    @Test fun lockScreenFaceKeepsFullScreenIntentAsFallback() {
+        // FSI 现在只作 SAW 未授权时的兜底：全屏意图通知拉起 setShowWhenLocked
+        // 的 Activity，是官方许可的后台拉起方式（代价是可能点亮屏幕）。
         val manifest = File(root, "app/src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("USE_FULL_SCREEN_INTENT"))
         val trigger = File(root, "app/src/main/kotlin/com/fluly/launcher/lockscreen/LockScreenTrigger.kt").readText()
@@ -74,8 +66,20 @@ class LockScreenHostContractTest {
         assertTrue(activity.contains("UNLOCK_SELF_CHECK_DELAY_MS"))
     }
 
-    /** 剥掉块注释与行注释（够用于源码契约检查，不追求词法级精确）。 */
-    private fun stripComments(source: String): String = source
-        .replace(Regex("/\\*[\\s\\S]*?\\*/"), "")
-        .replace(Regex("//.*"), "")
+    @Test fun staticScreenOffReceiverCoversProcessDeath() {
+        // 进程被 LMK 杀掉后，靠清单静态 receiver 仍能收到熄屏广播。
+        val manifest = File(root, "app/src/main/AndroidManifest.xml").readText()
+        assertTrue(manifest.contains(".lockscreen.LockScreenScreenOffReceiver"))
+        assertTrue(manifest.contains("android.intent.action.SCREEN_OFF"))
+        val receiver = File(
+            root,
+            "app/src/main/kotlin/com/fluly/launcher/lockscreen/LockScreenScreenOffReceiver.kt",
+        )
+        assertTrue(receiver.exists())
+        val src = receiver.readText()
+        // goAsync 拿到异步预算去读 DataStore；按 isRegistered 让位给存活进程的动态 receiver。
+        assertTrue(src.contains("goAsync"))
+        assertTrue(src.contains("isRegistered"))
+        assertTrue(src.contains("dataStore.data.first()"))
+    }
 }

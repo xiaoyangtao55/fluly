@@ -2269,9 +2269,9 @@ private fun SettingsRootScreen(
                             "glass_highlight_toggle" -> vm.setGlassHighlightEnabled(checked)
                             "lock_screen_watch_face_toggle" -> {
                                 vm.setLockScreenWatchFaceEnabled(checked)
-                                // 悬浮窗路径能覆盖「从其他 App 熄屏」的场景，需要
-                                // special 级的悬浮窗权限；不授予不阻塞——开关照常
-                                // 生效，只是维持 HOME 前台门禁的老路径（零权限基线）。
+                                // 悬浮窗载体已移除，但 SAW 仍是「后台启动豁免」：授权后
+                                // 熄屏可裸 startActivity 拉起表盘且不点亮屏幕；不授予也
+                                // 不阻塞——退回 FSI / HOME 前台门禁的兜底路径。
                                 if (checked && !AndroidSettings.canDrawOverlays(context)) {
                                     Toast.makeText(
                                         context,

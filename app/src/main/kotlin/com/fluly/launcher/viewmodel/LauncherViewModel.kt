@@ -814,7 +814,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _glassHighlightEnabled = MutableStateFlow(true)
     val glassHighlightEnabled: StateFlow<Boolean> = _glassHighlightEnabled.asStateFlow()
 
-    private val _lockScreenWatchFaceEnabled = MutableStateFlow(true)
+    private val _lockScreenWatchFaceEnabled = MutableStateFlow(false)
     val lockScreenWatchFaceEnabled: StateFlow<Boolean> = _lockScreenWatchFaceEnabled.asStateFlow()
 
     private val _pullDownControlCenterEnabled = MutableStateFlow(true)
@@ -1501,7 +1501,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val loadedGlassHighlight = prefs[KEY_GLASS_HIGHLIGHT] ?: true
                 if (_glassHighlightEnabled.value != loadedGlassHighlight) _glassHighlightEnabled.value = loadedGlassHighlight
 
-                val loadedLockScreenWatchFace = prefs[KEY_LOCK_SCREEN_WATCH_FACE] ?: true
+                val loadedLockScreenWatchFace = prefs[KEY_LOCK_SCREEN_WATCH_FACE] ?: false
                 if (_lockScreenWatchFaceEnabled.value != loadedLockScreenWatchFace) {
                     _lockScreenWatchFaceEnabled.value = loadedLockScreenWatchFace
                 }
@@ -3893,7 +3893,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 it[KEY_OVERLAY_MASK_CORNER_RADIUS_DP] = DEFAULT_OVERLAY_MASK_CORNER_RADIUS_DP
                 it[KEY_GLASS_HIGHLIGHT] = true
                 it[KEY_WIDGET_GLASS_HIGHLIGHT] = true
-                it[KEY_LOCK_SCREEN_WATCH_FACE] = true
+                it[KEY_LOCK_SCREEN_WATCH_FACE] = false
                 it[KEY_PULL_DOWN_CONTROL_CENTER] = true
                 it[KEY_APP_LIST_WATCHFACE_COLORS] = false
                 it[KEY_APP_LIST_ROW_BORDER] = false

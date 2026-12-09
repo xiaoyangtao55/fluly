@@ -10,6 +10,7 @@ import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -50,38 +51,41 @@ class LockScreenForegroundGate {
 
 /** Best effort only: OEM background-activity restrictions can still reject this launch. */
 fun startLockScreenWatchFace(context: Context) {
+    // 已在锁屏表盘上就不再重复拉起：SAW 直启路径没有 FSI 那套重试去重，靠这里短路
+    // 避免多次 SCREEN_OFF 触发重复 startActivity / 重复 onNewIntent（后者会重读配置）。
+    if (LockScreenWatchFaceActivity.isAlive) return
     val intent = Intent(context, LockScreenWatchFaceActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    Log.i(LOG_TAG, "request overlay launch")
+    Log.i(LOG_TAG, "request lock-face launch")
     runCatching { context.startActivity(intent) }
         .onFailure { Log.w(LOG_TAG, "无法拉起锁屏表盘", it) }
 }
 
 /** SCREEN_OFF 时锁屏表盘走哪条路径。 */
-internal enum class LockScreenAction { NOTIFY_FULL_SCREEN, SHOW_OVERLAY, START_ACTIVITY, NONE }
+internal enum class LockScreenAction { NOTIFY_FULL_SCREEN, START_ACTIVITY, NONE }
 
 /**
  * 路径决策（纯函数，便于单测）。
  *
- * - **全屏意图通知优先**：安全锁屏期间系统会强制隐藏第三方悬浮窗
- *   （`mForceHideNonSystemOverlayWindow`，装机实测），悬浮窗压不到 Keyguard 上。
- *   full-screen intent 是官方许可的后台拉起机制（来电全屏同款），锁屏 Activity
- *   自带 `setShowWhenLocked`，任何前台状态下都能生效，也不需要门禁。
- * - FSI 不可用（通知权限关闭等）而悬浮窗权限在手时走 overlay：不经过
- *   startActivity，不受后台启动限制约束，同样不依赖门禁——但在安全锁屏的设备上
- *   实际会被系统压住，这是降级路径。
- * - 两者都不可用时维持原状：门禁放行（HOME 是最后前台应用）才拉起锁屏 Activity，
- *   零权限基线行为不变。
+ * 悬浮窗载体已移除，但保留 `SYSTEM_ALERT_WINDOW` 只作**后台启动豁免**
+ * （background activity launch exemption）：持有时从后台 `startActivity`
+ * 不会被系统拦，且不像 FSI 那样点亮屏幕。
+ *
+ * - **SAW 授权在手 → 直接 startActivity**：官方允许的后台拉起豁免，屏幕保持熄灭，
+ *   表盘预置在 Keyguard 之后，抬腕亮屏即见，无闪屏。
+ * - SAW 未授权而 FSI 可用 → 全屏意图通知兜底（可能点亮屏幕，但这是无豁免时的
+ *   官方许可拉起方式）。
+ * - 两者都不可用 → 维持零权限基线：门禁放行（HOME 是最后前台应用）才拉起。
  */
 internal fun lockScreenAction(
     fullScreenIntentUsable: Boolean,
-    overlayPermitted: Boolean,
+    overlayPermissionGranted: Boolean,
     enabled: Boolean,
     gateEligible: Boolean,
 ): LockScreenAction = when {
     !enabled -> LockScreenAction.NONE
+    overlayPermissionGranted -> LockScreenAction.START_ACTIVITY
     fullScreenIntentUsable -> LockScreenAction.NOTIFY_FULL_SCREEN
-    overlayPermitted -> LockScreenAction.SHOW_OVERLAY
     gateEligible -> LockScreenAction.START_ACTIVITY
     else -> LockScreenAction.NONE
 }
@@ -154,7 +158,7 @@ internal fun canUseLockScreenFullScreenIntent(context: Context): Boolean =
  * FSI/overlay 都不可用的降级路径。
  */
 object LockScreenFaceTrigger {
-    @Volatile var featureEnabled: Boolean = true
+    @Volatile var featureEnabled: Boolean = false
 
     private val gate = LockScreenForegroundGate()
     private var registered = false
@@ -222,31 +226,39 @@ object LockScreenFaceTrigger {
         pendingFullScreenIntent = null
     }
 
+    /** 动态 receiver 是否已武装（进程存活且 LauncherActivity 跑过）。清单静态 receiver 据此让位。 */
+    val isRegistered: Boolean get() = registered
+
+    /**
+     * 熄屏派发（动态 receiver 与清单静态 receiver 共用）。
+     *
+     * 只看「是否开启 + 门禁令牌」，再按 FSI / 直启决策拉起表盘。动态路径传内存里的
+     * [featureEnabled]；静态路径（进程被 LMK 杀掉后由系统拉起）传从 DataStore 读到的
+     * 持久化开关——冷启动时内存状态还没加载，不能信 [featureEnabled]。
+     */
+    fun dispatchScreenOff(context: Context, enabled: Boolean, gateEligible: Boolean) {
+        if (!enabled) return
+        val fsiUsable = canUseLockScreenFullScreenIntent(context)
+        // SYSTEM_ALERT_WINDOW 在此只取「后台启动豁免」，不再用来画悬浮窗。
+        val sawGranted = Settings.canDrawOverlays(context)
+        val action = lockScreenAction(fsiUsable, sawGranted, true, gateEligible)
+        Log.i(
+            LOG_TAG,
+            "SCREEN_OFF gate=$gateEligible fsi=$fsiUsable saw=$sawGranted action=$action",
+        )
+        when (action) {
+            LockScreenAction.NOTIFY_FULL_SCREEN -> scheduleFullScreenIntent(context)
+            LockScreenAction.START_ACTIVITY -> startLockScreenWatchFace(context)
+            LockScreenAction.NONE -> Unit
+        }
+    }
+
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(receiverContext: Context?, intent: Intent?) {
             if (intent?.action != Intent.ACTION_SCREEN_OFF) return
             val context = appContext ?: return
             val gateEligible = gate.consumeScreenOff()
-            if (!featureEnabled) return
-            val fsiUsable = canUseLockScreenFullScreenIntent(context)
-            val overlayPermitted = LockScreenFaceOverlay.canShow(context)
-            val action = lockScreenAction(fsiUsable, overlayPermitted, true, gateEligible)
-            Log.i(
-                LOG_TAG,
-                "SCREEN_OFF gate=$gateEligible fsi=$fsiUsable " +
-                    "overlay=$overlayPermitted action=$action",
-            )
-            when (action) {
-                LockScreenAction.NOTIFY_FULL_SCREEN -> scheduleFullScreenIntent(context)
-                LockScreenAction.SHOW_OVERLAY ->
-                    // 添加失败（OEM 拦截 addView 等）回退 Activity 路径；回退只在令牌
-                    // 原本合格时有效——没有权限的用户行为与历史版本完全一致。
-                    if (!LockScreenFaceOverlay.show(context) && gateEligible) {
-                        startLockScreenWatchFace(context)
-                    }
-                LockScreenAction.START_ACTIVITY -> startLockScreenWatchFace(context)
-                LockScreenAction.NONE -> Unit
-            }
+            dispatchScreenOff(context, featureEnabled, gateEligible)
         }
     }
 }
