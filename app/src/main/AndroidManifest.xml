@@ -227,6 +227,18 @@
             android:theme="@style/Theme.WatchLauncher"
             android:screenOrientation="portrait" />
 
+        <!--
+          自定义应用图标页：从长按应用菜单进入，选本地图片或从图标包挑一个。
+          exported="false"：仅内部入口，不接受外部调用。
+        -->
+        <activity
+            android:name=".CustomIconActivity"
+            android:exported="false"
+            android:label="@string/custom_icon_title"
+            android:theme="@style/Theme.WatchLauncher"
+            android:screenOrientation="portrait" />
+
+
         <activity
             android:name=".CrashActivity"
             android:exported="false"

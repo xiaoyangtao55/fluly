@@ -133,6 +133,7 @@ class AppRepository(private val context: Context) {
     private val installTimeCache = mutableMapOf<String, Long>()
     private val iconLocks = ConcurrentHashMap<String, Any>()
     private val itemStorage = AppListItemStorage(context)
+    private val customIconStore = AppCustomIconStore(context)
     // 两个目录恒成对更新；快照恢复与全量刷新可能在不同线程先后落地，
     // 读写两侧都取这一个 volatile 快照，避免看到两字段错配的中间态。
     private class CatalogData(
@@ -220,6 +221,34 @@ class AppRepository(private val context: Context) {
         if (hiddenComponents == components) return
         hiddenComponents = components
         applyFilters()
+    }
+
+    /** 这个应用的自定义图标路径；没有时返回 `null`。供编辑页预览用。 */
+    fun customIconPath(componentKey: String): String? = customIconStore.pathFor(componentKey)
+
+    fun hasCustomIcon(componentKey: String): Boolean = customIconStore.hasCustomIcon(componentKey)
+
+    /**
+     * 写入 / 替换某个应用的自定义图标，并触发一轮刷新。
+     *
+     * 覆盖图一变，图标缓存键里的自定义签名也跟着变，旧条目自然不再命中；这里仍清空
+     * 整份缓存，纯粹是顺手回收内存 —— 改图标是低频操作，清空的代价可接受。
+     */
+    fun setCustomIcon(componentKey: String, png: ByteArray): Boolean {
+        if (!customIconStore.savePng(componentKey, png)) return false
+        synchronized(iconCache) { iconCache.clear() }
+        refreshAsync()
+        return true
+    }
+
+    /** 清除自定义图标，回到系统 / 图标包图标。 */
+    fun clearCustomIcon(componentKey: String): Boolean {
+        val cleared = customIconStore.clear(componentKey)
+        if (cleared) {
+            synchronized(iconCache) { iconCache.clear() }
+            refreshAsync()
+        }
+        return cleared
     }
 
     fun setIconPackPackage(packageName: String?) {
@@ -317,17 +346,33 @@ class AppRepository(private val context: Context) {
             if (!isCurrentRefresh(generation)) return
             val packageName = ri.activityInfo.packageName
             val componentKey = "$packageName/${ri.activityInfo.name}"
-            val plainIconCacheKey = "${iconPackPackageSnapshot ?: "sys"}|plain|$componentKey|$iconSize"
+            // 自定义图标优先于图标包：有覆盖图就跳过图标包，直接拿覆盖图走同一套裁圆。
+            // 覆盖图的签名（revision + 大小 + mtime）拼进缓存键，换图后键跟着换，旧图
+            // 不会命中。解码失败（文件损坏）时 overrideBitmap 为 null，回落到图标包 / 系统图标。
+            val customSignature = customIconStore.signatureFor(componentKey)
+            val overrideBitmap = customSignature?.let {
+                customIconStore.loadBitmap(componentKey, iconSize * 2)
+            }
+            val themeToken = if (overrideBitmap != null) {
+                "custom|$customSignature"
+            } else {
+                iconPackPackageSnapshot ?: "sys"
+            }
+            val effectivePackMapping = if (overrideBitmap != null) null else iconPackMapping
+            val effectiveDrawable: Drawable = overrideBitmap
+                ?.let { BitmapDrawable(context.resources, it) }
+                ?: ri.loadIcon(pm)
+            val plainIconCacheKey = "$themeToken|plain|$componentKey|$iconSize"
             val iconCacheKey = if (useLegacyCircularIconsSnapshot) {
-                "${iconPackPackageSnapshot ?: "sys"}|$componentKey|$iconSize|legacy"
+                "$themeToken|$componentKey|$iconSize|legacy"
             } else {
                 plainIconCacheKey
             }
             val cachedIcons = getOrCreateIconSet(iconCacheKey) {
                 createIconSet(
                     componentKey = componentKey,
-                    iconPackMapping = iconPackMapping,
-                    sourceDrawable = ri.loadIcon(pm),
+                    iconPackMapping = effectivePackMapping,
+                    sourceDrawable = effectiveDrawable,
                     iconSize = iconSize,
                     useLegacyCircularIcons = useLegacyCircularIconsSnapshot
                 )
@@ -338,8 +383,8 @@ class AppRepository(private val context: Context) {
                 getOrCreateIconSet(plainIconCacheKey) {
                     createIconSet(
                         componentKey = componentKey,
-                        iconPackMapping = iconPackMapping,
-                        sourceDrawable = ri.loadIcon(pm),
+                        iconPackMapping = effectivePackMapping,
+                        sourceDrawable = effectiveDrawable,
                         iconSize = iconSize,
                         useLegacyCircularIcons = false
                     )

@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Process
 import android.provider.Settings
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fluly.launcher.data.model.AppInfo
+import com.fluly.launcher.CustomIconActivity
 import com.fluly.launcher.ui.style.FlulyAlertDialog
 import com.fluly.launcher.ui.style.flulyOverscroll
 import com.fluly.launcher.ui.theme.LauncherTheme
@@ -242,6 +244,23 @@ fun AppShortcutOverlay(
                             })
                             onDismiss()
                         }
+                        // 自定义图标只对真实可启动的应用开放：文件夹 / 快捷启动项 / 内置设置
+                        // 入口没有稳定的 componentKey 与可再取的系统图标，不在范围内。
+                        // 直接在本组件里拉起 Activity（同下面的卸载），免得为一条菜单在 6 个
+                        // 宿主的调用点各穿一遍回调。
+                        if (!app.isBuiltInSettingsEntry && !app.isAppListShortcut) {
+                            Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(Color(0xFF48484A)))
+                            ShortcutMenuItem(stringResource(R.string.shortcut_menu_custom_icon)) {
+                                CustomIconActivity.start(
+                                    context = context,
+                                    componentKey = app.componentKey,
+                                    label = app.label,
+                                    packageName = app.packageName,
+                                    activityName = app.activityName,
+                                )
+                                onDismiss()
+                            }
+                        }
                         // 从应用列表里隐藏这个应用，与设置→隐藏应用写的是同一份数据。
                         // 内置设置入口不可隐藏（隐藏了就没有入口再改回来），
                         // 快捷启动项本身由「移除」处理，这里都不显示。
@@ -285,40 +304,7 @@ fun AppShortcutOverlay(
                                     stringResource(R.string.shortcut_menu_uninstall),
                                     Color(0xFFFF453A),
                                 ) {
-                                    val packageUri = Uri.fromParts("package", app.packageName, null)
-                                    val intents = listOf(
-                                        Intent(Intent.ACTION_DELETE, packageUri).apply {
-                                            putExtra(Intent.EXTRA_RETURN_RESULT, false)
-                                            putExtra(Intent.EXTRA_USER, Process.myUserHandle())
-                                        }
-                                    )
-                                    val fallbackIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                        data = packageUri
-                                    }
-                                    val launched = intents.any { baseIntent ->
-                                        val intent = baseIntent.apply {
-                                            if (context !is android.app.Activity) {
-                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            }
-                                        }
-                                        val resolved = intent.resolveActivity(context.packageManager) != null
-                                        if (!resolved) return@any false
-                                        runCatching {
-                                            context.startActivity(intent)
-                                        }.onFailure {
-                                            Log.w("ShortcutPopup", "Failed to launch uninstall intent for ${app.packageName}", it)
-                                        }.isSuccess
-                                    }
-                                    if (!launched) {
-                                        runCatching {
-                                            if (context !is android.app.Activity) {
-                                                fallbackIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            }
-                                            context.startActivity(fallbackIntent)
-                                        }.onFailure {
-                                            Log.w("ShortcutPopup", "Failed to open app details for ${app.packageName}", it)
-                                        }
-                                    }
+                                    launchUninstall(context, app.packageName)
                                     onDismiss()
                                 }
                             }
@@ -418,6 +404,43 @@ private fun launchAppShortcut(context: Context, app: AppInfo, shortcut: Shortcut
 @Composable
 private fun ShortcutDivider() {
     Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(Color(0xFF48484A)))
+}
+
+/**
+ * 拉起系统卸载界面。
+ *
+ * 不能先用 `resolveActivity` 预判：targetSdk 30+ 的包可见性过滤会让它对手表上的
+ * 系统卸载器返回 null，而 `startActivity` 本身不受同样的查询限制 —— 旧写法因此
+ * 把可用的卸载器挡掉了，表现就是点「卸载」菜单关掉、什么也没发生。
+ *
+ * 这里按 ACTION_DELETE → ACTION_UNINSTALL_PACKAGE → 应用信息页 的顺序直接尝试，
+ * 任一步成功即返回；全部失败时给出可见提示，不再静默。
+ */
+@Suppress("DEPRECATION")
+private fun launchUninstall(context: Context, packageName: String) {
+    val packageUri = Uri.fromParts("package", packageName, null)
+    val candidates = listOf(
+        Intent(Intent.ACTION_DELETE, packageUri),
+        Intent(Intent.ACTION_UNINSTALL_PACKAGE, packageUri),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri),
+    )
+    for (base in candidates) {
+        val intent = Intent(base)
+        if (context !is android.app.Activity) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val started = runCatching { context.startActivity(intent) }
+            .onFailure {
+                Log.w(
+                    "ShortcutPopup",
+                    "卸载步骤失败: ${intent.action} / $packageName",
+                    it,
+                )
+            }
+            .isSuccess
+        if (started) return
+    }
+    Toast.makeText(context, R.string.shortcut_uninstall_unavailable, Toast.LENGTH_SHORT).show()
 }
 
 @Composable

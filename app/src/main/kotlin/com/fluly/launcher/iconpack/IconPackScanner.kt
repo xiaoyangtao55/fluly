@@ -24,6 +24,23 @@ object IconPackScanner {
         "com.novalauncher.THEME"
     )
 
+    /**
+     * 包上下文缓存。
+     *
+     * 自定义图标页的网格滚动时，每个可见格子都会取一次图标 drawable；若每次都
+     * `createPackageContext` 一遍，滚动就会被重复的上下文构建拖慢。只缓存最近几个包
+     * （换包浏览的场景也就来回那么几个），不会无限增长。
+     */
+    private val packContextCache = object : android.util.LruCache<String, Context>(4) {}
+
+    private const val PACK_CONTEXT_FLAGS =
+        Context.CONTEXT_IGNORE_SECURITY or Context.CONTEXT_INCLUDE_CODE
+
+    private fun packContextFor(context: Context, packageName: String): Context =
+        packContextCache.get(packageName)
+            ?: context.createPackageContext(packageName, PACK_CONTEXT_FLAGS)
+                .also { packContextCache.put(packageName, it) }
+
     fun scanInstalled(context: Context): List<IconPackDescriptor> {
         val pm = context.packageManager
         return PACK_ACTIONS
@@ -75,6 +92,27 @@ object IconPackScanner {
                 ?: resources.getIdentifier(drawableName, "mipmap", mapping.descriptor.packageName)
             if (resId == 0) return null
             resources.getDrawable(resId, packContext.theme)
+        }.getOrNull()
+    }
+
+    /**
+     * 列出某个图标包里可供挑选的图标资源名（去重）。
+     *
+     * 名字来自 appfilter 的 `drawable` 值 —— 就是图标包作者为各应用配的图。用户从这份
+     * 清单里挑一个当作某个应用的自定义图标（见 `CustomIconActivity`）。
+     */
+    fun listIconDrawableNames(context: Context, packageName: String): List<String> {
+        val mapping = loadMapping(context, packageName) ?: return emptyList()
+        return mapping.componentToDrawable.values
+            .filter(String::isNotBlank)
+            .distinct()
+    }
+
+    /** 按资源名直接从图标包取一张 drawable。 */
+    fun loadDrawableByName(context: Context, packageName: String, drawableName: String): Drawable? {
+        return runCatching {
+            val packContext = packContextFor(context.applicationContext, packageName)
+            loadDrawableByName(packContext, drawableName)
         }.getOrNull()
     }
 

@@ -918,6 +918,17 @@
     <string name="shortcut_add_failed">Couldn\'t add the shortcut</string>
     <string name="shortcut_add_failed_invalid">The shortcut request is invalid or has expired</string>
     <string name="shortcut_menu_exclude_app">Hide from list</string>
+    <string name="shortcut_menu_custom_icon">Custom icon</string>
+    <string name="custom_icon_title">Custom icon</string>
+    <string name="custom_icon_pick_local">Choose an image</string>
+    <string name="custom_icon_pick_pack">Pick from icon pack</string>
+    <string name="custom_icon_reset">Reset to default icon</string>
+    <string name="custom_icon_saved">Icon updated</string>
+    <string name="custom_icon_save_failed">Couldn\'t save the icon</string>
+    <string name="custom_icon_no_packs">No icon packs found</string>
+    <string name="custom_icon_pack_list_title">Choose an icon pack</string>
+    <string name="custom_icon_pack_empty">This icon pack has no icons to pick</string>
+    <string name="custom_icon_back">Back</string>
     <string name="watch_editor_no_layers">No layers yet</string>
     <string name="watch_editor_select_layer_first">Select a layer first</string>
     <string name="watch_editor_unnamed_face">Untitled watch face</string>
