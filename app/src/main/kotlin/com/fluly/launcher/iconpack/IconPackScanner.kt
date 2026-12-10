@@ -100,12 +100,30 @@ object IconPackScanner {
      *
      * 名字来自 appfilter 的 `drawable` 值 —— 就是图标包作者为各应用配的图。用户从这份
      * 清单里挑一个当作某个应用的自定义图标（见 `CustomIconActivity`）。
+     *
+     * 传入 [preferredComponentKey]（目标应用的 `包名/类名`）时，会把该应用在图标包中对应的
+     * 那张图提到第一位，省得用户在一长串名字里翻找。先按完整组件匹配，匹配不到再退回按
+     * 包名匹配（同一应用的可启动入口与 appfilter 里登记的活动常常不是同一个类）。
      */
-    fun listIconDrawableNames(context: Context, packageName: String): List<String> {
+    fun listIconDrawableNames(
+        context: Context,
+        packageName: String,
+        preferredComponentKey: String? = null,
+    ): List<String> {
         val mapping = loadMapping(context, packageName) ?: return emptyList()
-        return mapping.componentToDrawable.values
+        val names = mapping.componentToDrawable.values
             .filter(String::isNotBlank)
             .distinct()
+        val preferred = preferredComponentKey
+            ?.let { preferredDrawableName(mapping.componentToDrawable, it) }
+            ?: return names
+        return listOf(preferred) + names.filter { it != preferred }
+    }
+
+    private fun preferredDrawableName(entries: Map<String, String>, componentKey: String): String? {
+        entries[componentKey]?.let { return it }
+        val pkg = componentKey.substringBefore('/')
+        return entries.entries.firstOrNull { it.key.substringBefore('/') == pkg }?.value
     }
 
     /** 按资源名直接从图标包取一张 drawable。 */

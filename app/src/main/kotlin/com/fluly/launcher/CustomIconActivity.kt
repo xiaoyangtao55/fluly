@@ -244,6 +244,7 @@ private fun CustomIconScreen(
                 } else {
                     IconPackIconGrid(
                         pack = pack,
+                        componentKey = componentKey,
                         busy = busy,
                         onBack = { stage = CustomIconStage.PACK_LIST },
                         onSelectIcon = { drawableName ->
@@ -387,14 +388,15 @@ private fun IconPackList(
 @Composable
 private fun IconPackIconGrid(
     pack: IconPackDescriptor,
+    componentKey: String,
     busy: Boolean,
     onBack: () -> Unit,
     onSelectIcon: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val names by produceState<List<String>>(initialValue = emptyList(), key1 = pack.packageName) {
+    val names by produceState<List<String>>(initialValue = emptyList(), key1 = pack.packageName, key2 = componentKey) {
         value = withContext(Dispatchers.IO) {
-            IconPackScanner.listIconDrawableNames(context, pack.packageName)
+            IconPackScanner.listIconDrawableNames(context, pack.packageName, componentKey)
         }
     }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
