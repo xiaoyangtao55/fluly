@@ -713,6 +713,9 @@
     <string name="settings_default_home_app_unavailable">既定アプリの設定画面がありません</string>
     <string name="search_d_default_home_app">既定のホームアプリに設定します</string>
     <string name="settings_reset_defaults_sub">外観とパフォーマンスの設定をリセット</string>
+    <string name="settings_reset_defaults_confirm_title">初期設定に戻しますか？</string>
+    <string name="settings_reset_defaults_confirm_message">外観とパフォーマンスの設定が初期値に戻ります。保存済みのカスタムアイコンと並び順は変更されません。この操作は取り消せません。</string>
+    <string name="settings_reset_defaults_confirm_action">リセット</string>
 
     <!-- バックアップと復元 -->
     <string name="settings_backup_export_page">設定をエクスポート</string>

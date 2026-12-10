@@ -724,6 +724,9 @@
     <string name="settings_default_home_app_unavailable">This system has no default-apps page</string>
     <string name="search_d_default_home_app">Set the system’s default home app</string>
     <string name="settings_reset_defaults_sub">Reset appearance and performance options</string>
+    <string name="settings_reset_defaults_confirm_title">Reset to defaults?</string>
+    <string name="settings_reset_defaults_confirm_message">Appearance and performance options will return to their initial values. Saved custom icons and ordering are not affected. This cannot be undone.</string>
+    <string name="settings_reset_defaults_confirm_action">Reset</string>
 
     <!-- Backup and restore -->
     <string name="settings_backup_export_page">Export settings</string>

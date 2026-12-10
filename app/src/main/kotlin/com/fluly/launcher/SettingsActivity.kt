@@ -441,6 +441,7 @@ private fun SettingsRootScreen(
     }
     var weatherLocationSelectionGeneration by remember { mutableStateOf(0L) }
     var weatherCityDialogVisible by remember { mutableStateOf(false) }
+    var resetDefaultsConfirmVisible by remember { mutableStateOf(false) }
     var watchFaceLongPressModeDialogVisible by remember { mutableStateOf(false) }
     var weatherCityDraft by remember { mutableStateOf("") }
     var weatherCityCandidates by remember { mutableStateOf<List<WatchWeatherLocation>>(emptyList()) }
@@ -2720,7 +2721,9 @@ private fun SettingsRootScreen(
                             }
                             is SettingsEntry.Action -> when (entry.action) {
                                 "export_log" -> settingsScope.launch { exportLog(context) }
-                                "reset_settings" -> vm.resetSettings()
+                                // 恢复默认会一次性抹掉外观与性能多项设置，先弹二次确认，
+                                // 避免在手表小屏上误触后无法撤回。
+                                "reset_settings" -> resetDefaultsConfirmVisible = true
                                 // Android 10+ 直接弹系统「设为默认主屏幕应用」确认框；
                                 // 更旧或 ROM 未注册 ROLE_HOME 时退到系统「默认应用」页。
                                 // 两个都没有的精简 ROM 只能提示，不能让点击没反应。
@@ -3173,6 +3176,27 @@ private fun SettingsRootScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = { weatherCityDialogVisible = false }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+
+        if (resetDefaultsConfirmVisible) {
+            FlulyAlertDialog(
+                onDismissRequest = { resetDefaultsConfirmVisible = false },
+                title = { Text(stringResource(R.string.settings_reset_defaults_confirm_title)) },
+                text = { Text(stringResource(R.string.settings_reset_defaults_confirm_message)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        resetDefaultsConfirmVisible = false
+                        vm.resetSettings()
+                    }) {
+                        Text(stringResource(R.string.settings_reset_defaults_confirm_action))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { resetDefaultsConfirmVisible = false }) {
                         Text(stringResource(R.string.action_cancel))
                     }
                 },

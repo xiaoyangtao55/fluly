@@ -744,6 +744,9 @@
     <string name="settings_default_home_app_unavailable">系统未提供默认应用设置页</string>
     <string name="search_d_default_home_app">设为系统默认主屏幕应用</string>
     <string name="settings_reset_defaults_sub">重置桌面外观与性能选项</string>
+    <string name="settings_reset_defaults_confirm_title">恢复默认设置？</string>
+    <string name="settings_reset_defaults_confirm_message">桌面外观与性能选项将退回初始值，已保存的自定义图标和排序不受影响。此操作无法撤销。</string>
+    <string name="settings_reset_defaults_confirm_action">恢复默认</string>
 
     <!-- 备份与恢复 -->
     <string name="settings_backup_export_page">导出配置</string>
