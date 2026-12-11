@@ -13,7 +13,7 @@ class LauncherIconResourceTest {
             R.mipmap.ic_launcher_foreground,
             R.mipmap.ic_settings_launcher,
             R.mipmap.ic_settings_launcher_foreground,
-            R.drawable.ic_launcher_monochrome,
+            R.mipmap.ic_launcher_monochrome,
             R.drawable.ic_settings_launcher_monochrome,
         )
 
