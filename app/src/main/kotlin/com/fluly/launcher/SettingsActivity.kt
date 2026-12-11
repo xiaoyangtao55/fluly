@@ -176,6 +176,7 @@ import com.fluly.launcher.util.FlulyStudioLauncher
 import com.fluly.launcher.util.RecentsVisibility
 import com.fluly.launcher.util.flowCrescentOffsetPx
 import com.fluly.launcher.viewmodel.LauncherViewModel
+import com.fluly.launcher.viewmodel.SideKeyPreset
 import com.fluly.launcher.watchface.BuiltInWatchFaceOptions
 import com.fluly.launcher.watchface.InternalWatchFaceStorage
 import com.fluly.launcher.watchface.WatchFaceDescriptor
@@ -474,7 +475,7 @@ private fun SettingsRootScreen(
     val splashIcon by vm.splashIcon.collectAsStateWithLifecycle()
     val splashDelay by vm.splashDelay.collectAsStateWithLifecycle()
     val directLaunchAppListEnabled by vm.directLaunchAppListEnabled.collectAsStateWithLifecycle()
-    val homeIntentOpensAppList by vm.homeIntentOpensAppList.collectAsStateWithLifecycle()
+    val sideKeyPreset by vm.sideKeyPreset.collectAsStateWithLifecycle()
     val honeycombEdgeBlurRadius by vm.honeycombEdgeBlurRadius.collectAsStateWithLifecycle()
     val honeycombTopFade by vm.honeycombTopFade.collectAsStateWithLifecycle()
     val honeycombBottomFade by vm.honeycombBottomFade.collectAsStateWithLifecycle()
@@ -2133,6 +2134,7 @@ private fun SettingsRootScreen(
                         "theme_mode" -> themeMode.name.lowercase()
                         "transition_motion" -> transitionMotion.name.lowercase()
                         "screen_shape" -> screenShapeOverride.name.lowercase()
+                        "side_key_preset" -> sideKeyPreset.name.lowercase()
                         else -> null
                     }
 
@@ -2146,6 +2148,8 @@ private fun SettingsRootScreen(
                                 ?.let(vm::setTransitionMotion)
                             "screen_shape" -> com.fluly.launcher.ui.settings.settingsEnumOption<FlulyScreenShape>(optionId)
                                 ?.let(vm::setScreenShapeOverride)
+                            "side_key_preset" -> com.fluly.launcher.ui.settings.settingsEnumOption<SideKeyPreset>(optionId)
+                                ?.let(vm::setSideKeyPreset)
                         }
                     }
 
@@ -2154,7 +2158,6 @@ private fun SettingsRootScreen(
                         "edge_blur_toggle" -> edgeBlurEnabled
                         "splash_toggle" -> splashIcon
                         "direct_launch_app_list" -> directLaunchAppListEnabled
-                        "home_intent_app_list" -> homeIntentOpensAppList
                         else -> false
                     }
 
@@ -2164,7 +2167,6 @@ private fun SettingsRootScreen(
                             "edge_blur_toggle" -> vm.setEdgeBlurEnabled(checked)
                             "splash_toggle" -> vm.setSplashIcon(checked)
                             "direct_launch_app_list" -> vm.setDirectLaunchAppListEnabled(checked)
-                            "home_intent_app_list" -> vm.setHomeIntentOpensAppList(checked)
                         }
                     }
 

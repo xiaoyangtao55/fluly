@@ -466,15 +466,19 @@ object SettingsHierarchy {
                 subtitleOnRes = R.string.settings_direct_launch_app_list_on,
                 subtitleOffRes = R.string.settings_direct_launch_app_list_off
             ),
-            // 默认关闭。HOME intent 的语义是"回 home"，launcher 已在 home 时打开应用列表
-            // 会与系统重试形成乒乓，所以这项要用户显式打开。
-            SettingsEntry.Toggle(
-                id = "home_intent_app_list",
-                title = "HOME 键打开应用列表",
-                prefKey = "home_intent_opens_app_list",
-                titleRes = R.string.settings_home_intent_app_list,
-                subtitleOnRes = R.string.settings_home_intent_app_list_on,
-                subtitleOffRes = R.string.settings_home_intent_app_list_off
+            // 侧键（华强北等机型实体键在内核层映射为 F9）切换应用列表；预设可换成
+            // HOME / 返回，兼容把侧键报成其它键码的机型。仅 Launcher 前台时生效。
+            SettingsEntry.Picker(
+                id = "side_key_preset",
+                title = "侧键打开应用列表",
+                prefKey = null,
+                titleRes = R.string.settings_side_key_preset,
+                subtitleRes = R.string.settings_side_key_preset_sub,
+                options = listOf(
+                    PickerOption(id = "f9", labelRes = R.string.settings_side_key_preset_f9),
+                    PickerOption(id = "home", labelRes = R.string.settings_side_key_preset_home),
+                    PickerOption(id = "back", labelRes = R.string.settings_side_key_preset_back),
+                )
             ),
             // 手写版这里是裸 item，不和上面两个开关并卡；且只在启动图标开启时出现。
             SettingsEntry.Slider(

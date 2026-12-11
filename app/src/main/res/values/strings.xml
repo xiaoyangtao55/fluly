@@ -236,9 +236,11 @@
     <string name="settings_icon_shadow">图标阴影</string>
     <string name="settings_icon_shadow_sub">关闭后减少蜂窝与列表拖动时的阴影绘制</string>
     <string name="settings_direct_launch_app_list">打开 Fluly 直接进入应用列表</string>
-    <string name="settings_home_intent_app_list">HOME 键打开应用列表</string>
-    <string name="settings_home_intent_app_list_on">HOME 键与底部上滑都打开应用列表</string>
-    <string name="settings_home_intent_app_list_off">HOME 键只回到表盘，不打开应用列表</string>
+    <string name="settings_side_key_preset">侧键打开应用列表</string>
+    <string name="settings_side_key_preset_sub">仅桌面内有效，用于在表盘与应用列表之间切换；华强北机型侧键多为 F9</string>
+    <string name="settings_side_key_preset_f9">F9 键</string>
+    <string name="settings_side_key_preset_home">HOME 键</string>
+    <string name="settings_side_key_preset_back">返回键</string>
     <string name="settings_direct_launch_app_list_on">启动后自动进入应用列表，仍可返回表盘</string>
     <string name="settings_direct_launch_app_list_off">默认先显示表盘</string>
 

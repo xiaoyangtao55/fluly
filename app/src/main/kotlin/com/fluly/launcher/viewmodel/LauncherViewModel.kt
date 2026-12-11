@@ -131,14 +131,28 @@ private const val EXTERNAL_LAUNCH_BACKGROUND_TIMEOUT_MS = 1_500L
 private const val APP_ORDER_WRITE_DEBOUNCE_MS = 120L
 private const val EXTERNAL_RETURN_EVIDENCE_WAIT_MS = 300L
 
-/**
- * 同一轮 HOME 重试的合并窗口。
- *
- * 实测相邻两次 HOME 的间隔在 260~670ms，取 1.5s 留足余量，又短于"用户反应过来再按一次"
- * 的手速，所以既能吞掉系统重试，也不会把第二次真实按键算进同一轮。
- */
-private const val HOME_INTENT_RETRY_WINDOW_MS = 1_500L
 private const val MAX_GENERIC_WATCH_ARCHIVE_BYTES = 500L * 1024L * 1024L
+
+/**
+ * 侧键（实体键）预设：决定哪个键码用来「切换应用列表」。
+ *
+ * 华强北一类手表的侧键在内核层直接映射成 [android.view.KeyEvent.KEYCODE_F9]；把侧键报成
+ * HOME / 返回 的机型用另外两个预适配。仅 Launcher 前台时生效。
+ */
+enum class SideKeyPreset(val keyCode: Int) {
+    F9(android.view.KeyEvent.KEYCODE_F9),
+    HOME(android.view.KeyEvent.KEYCODE_HOME),
+    BACK(android.view.KeyEvent.KEYCODE_BACK),
+}
+
+/**
+ * 侧键切换目标：表盘⇄应用列表，其余界面一律进应用列表。抽成纯函数方便单测。
+ */
+fun sideKeyToggleTarget(state: ScreenState): ScreenState = when (state) {
+    ScreenState.Face -> ScreenState.Apps
+    ScreenState.Apps -> ScreenState.Face
+    else -> ScreenState.Apps
+}
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -169,12 +183,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val KEY_DIRECT_LAUNCH_APP_LIST = booleanPreferencesKey("direct_launch_app_list")
 
         /**
-         * HOME 键（以及系统在 home 上收到上滑后下发的 HOME intent）是否打开应用列表。
+         * 侧键预设：哪个实体键码用来「切换应用列表」（表盘⇄列表）。
          *
-         * 默认关闭：这条 intent 的原始语义是"回到 home"，在 launcher 已经处于 home 时
-         * 开启它会与系统重试形成 Face→Apps→Face 的乒乓，表现为表盘缩一下又弹回。
+         * 华强北一类机型的侧键在内核层映射成 F9；把侧键报成 HOME / 返回的机型用预设兼容。
+         * 落盘为枚举名（F9/HOME/BACK），默认 F9。仅 Launcher 前台时生效。
          */
-        val KEY_HOME_INTENT_OPENS_APP_LIST = booleanPreferencesKey("home_intent_opens_app_list")
+        val KEY_SIDE_KEY_PRESET = stringPreferencesKey("side_key_preset")
         val KEY_APP_ORDER = stringPreferencesKey("app_order")
         /**
          * `honeycomb_*` 一族键名保持不动：它们是落盘的字符串，改了等于把老用户的调参清空。
@@ -495,8 +509,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val directLaunchAppListPreferenceLoaded: StateFlow<Boolean> =
         _directLaunchAppListPreferenceLoaded.asStateFlow()
 
-    private val _homeIntentOpensAppList = MutableStateFlow(false)
-    val homeIntentOpensAppList: StateFlow<Boolean> = _homeIntentOpensAppList.asStateFlow()
+    private val _sideKeyPreset = MutableStateFlow(SideKeyPreset.F9)
+    val sideKeyPreset: StateFlow<SideKeyPreset> = _sideKeyPreset.asStateFlow()
 
     private val _appOrder = MutableStateFlow<List<String>>(emptyList())
     val appOrder: StateFlow<List<String>> = _appOrder.asStateFlow()
@@ -995,9 +1009,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 if (!_directLaunchAppListPreferenceLoaded.value) {
                     _directLaunchAppListPreferenceLoaded.value = true
                 }
-                val loadedHomeIntentOpensAppList = prefs[KEY_HOME_INTENT_OPENS_APP_LIST] ?: false
-                if (_homeIntentOpensAppList.value != loadedHomeIntentOpensAppList) {
-                    _homeIntentOpensAppList.value = loadedHomeIntentOpensAppList
+                val loadedSideKeyPreset = prefs[KEY_SIDE_KEY_PRESET]?.let { stored ->
+                    SideKeyPreset.entries.firstOrNull { it.name.equals(stored, ignoreCase = true) }
+                } ?: SideKeyPreset.F9
+                if (_sideKeyPreset.value != loadedSideKeyPreset) {
+                    _sideKeyPreset.value = loadedSideKeyPreset
                 }
 
                 val loadedOrder = prefs[KEY_APP_ORDER]
@@ -1820,44 +1836,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun handleHomePress() {
         val from = _screenState.value
-        val now = android.os.SystemClock.elapsedRealtime()
-        val sinceLast = now - lastHomeIntentAtElapsed
-        lastHomeIntentAtElapsed = now
-        GestureTrace.log("HOME_PRESS handle from=$from map=${_homeIntentOpensAppList.value} dt=${sinceLast}ms")
+        GestureTrace.log("HOME_PRESS handle from=$from")
+        // 常规桌面语义：HOME 一律回到「桌面」，在 launcher 里就是表盘 Face。
+        // 已在 Face 时是幂等 no-op —— 部分 ROM 会连发 HOME，重复下发不会再引起跳转。
+        // 「打开应用列表」不再挂在 HOME intent 上，改由实体键预设触发（见 toggleAppListFromSideKey）。
         when (from) {
-            // HOME 的原始语义是"回到 home"。launcher 已经在 home 上时默认 no-op ——
-            // 部分 ROM 在 launcher 已经是 top 时仍会反复下发 HOME（实测 260~670ms 一次），
-            // 这里若无条件切 Apps 就形成 Face→Apps→Face 乒乓，表现为表盘缩一下又弹回。
-            ScreenState.Face ->
-                if (_homeIntentOpensAppList.value && sinceLast > HOME_INTENT_RETRY_WINDOW_MS) {
-                    _screenState.value = ScreenState.Apps
-                } else if (_homeIntentOpensAppList.value) {
-                    GestureTrace.log("HOME_PRESS face retry swallowed dt=${sinceLast}ms")
-                }
-            ScreenState.Apps ->
-                // 同一轮重试不来回翻，否则用户看到的是"列表刚打开又被收回"。
-                if (sinceLast > HOME_INTENT_RETRY_WINDOW_MS) {
-                    _screenState.value = ScreenState.Face
-                } else {
-                    GestureTrace.log("HOME_PRESS apps retry swallowed dt=${sinceLast}ms")
-                }
-            ScreenState.App -> {
+            ScreenState.Face -> Unit
+            ScreenState.App ->
+                // 正在拉起外部应用：HOME 表示放弃这次启动，回到来时的 launcher 界面。
                 cancelCurrentExternalLaunch(CancelReason.HomeBeforeDispatch)
-            }
             else -> _screenState.value = ScreenState.Face
         }
         GestureTrace.log("HOME_PRESS handle done to=${_screenState.value}")
     }
 
     private var lastHomePressAtElapsed = 0L
-
-    /**
-     * 上一次 HOME intent 的时间。
-     *
-     * 系统在 home 上收到上滑后会连续下发 HOME，间隔实测 260~670ms；同一轮里这些重试
-     * 必须合并成一次手势，所以用一个宽于最大观测间隔的窗口来识别。
-     */
-    private var lastHomeIntentAtElapsed = 0L
 
     fun requestHomePress() {
         val now = android.os.SystemClock.elapsedRealtime()
@@ -1976,9 +1969,19 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         persist { store.edit { it[KEY_DIRECT_LAUNCH_APP_LIST] = enabled } }
     }
 
-    fun setHomeIntentOpensAppList(enabled: Boolean) {
-        _homeIntentOpensAppList.value = enabled
-        persist { store.edit { it[KEY_HOME_INTENT_OPENS_APP_LIST] = enabled } }
+    fun setSideKeyPreset(preset: SideKeyPreset) {
+        _sideKeyPreset.value = preset
+        persist { store.edit { it[KEY_SIDE_KEY_PRESET] = preset.name } }
+    }
+
+    /**
+     * 实体侧键：在表盘与应用列表之间切换。
+     *
+     * 走 [setState] 而非直接改 _screenState，是为了复用它对副一屏/通知开关的兜底与
+     * 关闭文件夹等副作用；转场动画由 screenState 变化驱动，与上滑手势一致。
+     */
+    fun toggleAppListFromSideKey() {
+        setState(sideKeyToggleTarget(_screenState.value))
     }
 
     fun setAppOrder(order: List<String>) {
@@ -3757,7 +3760,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _splashIcon.value = true
         _splashDelay.value = 500
         _directLaunchAppListEnabled.value = false
-        _homeIntentOpensAppList.value = false
+        _sideKeyPreset.value = SideKeyPreset.F9
         _honeycombCols.value = 3
         _legacyCircularIcons.value = true
         _honeycombTopBlur.value = 4

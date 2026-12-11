@@ -189,7 +189,9 @@ class SettingsHierarchyTest {
                 "blur_toggle", "edge_blur_toggle", "edge_blur_radius", "top_fade", "bottom_fade",
                 // 启动
                 "launch_header",
-                "splash_toggle", "direct_launch_app_list", "home_intent_app_list", "splash_delay",
+                "splash_toggle", "direct_launch_app_list",
+                "side_key_preset_f9", "side_key_preset_home", "side_key_preset_back",
+                "splash_delay",
             ),
             expandItemKeys(SettingsHierarchy.renderedGroup("appearance")),
         )

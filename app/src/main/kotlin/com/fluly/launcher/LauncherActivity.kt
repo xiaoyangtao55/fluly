@@ -143,6 +143,7 @@ import com.fluly.launcher.ui.theme.isMaterial
 import com.fluly.launcher.ui.style.LocalFlulyOverlayActive
 import com.fluly.launcher.util.RecentsVisibility
 import com.fluly.launcher.viewmodel.LauncherViewModel
+import com.fluly.launcher.viewmodel.SideKeyPreset
 import com.fluly.launcher.watchface.BUILT_IN_WATCHFACE_ID
 import com.fluly.launcher.watchface.BUILT_IN_VIDEO_WATCHFACE_ID
 import com.fluly.launcher.watchface.BuiltInWatchFaceOptions
@@ -243,7 +244,19 @@ class LauncherActivity : FlulyComponentActivity() {
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
         )
         applyImmersiveSystemBars()
-        onBackPressedDispatcher.addCallback(this) { vm.requestBackPress() }
+        onBackPressedDispatcher.addCallback(this) {
+            // 侧键预设为「返回」时，在表盘/应用列表里把返回键当侧键用（切换列表）；
+            // 其他界面照常走返回逻辑，避免把返回导航整体吃掉。
+            if (
+                vm.sideKeyPreset.value == SideKeyPreset.BACK &&
+                vm.screenState.value.let { it == ScreenState.Face || it == ScreenState.Apps }
+            ) {
+                GestureTrace.log("SIDE_KEY BACK -> toggle app list")
+                vm.toggleAppListFromSideKey()
+            } else {
+                vm.requestBackPress()
+            }
+        }
         LockScreenFaceTrigger.ensureRegistered(applicationContext)
         setContent {
             val themeMode by vm.themeMode.collectAsStateWithLifecycle()
@@ -378,13 +391,27 @@ class LauncherActivity : FlulyComponentActivity() {
     }
 
     /**
-     * 只记录，不改行为。
+     * 侧键预设为 F9 / HOME 时，在本界面把该键当作「切换应用列表」的实体键。
      *
-     * AOSP 里 KEYCODE_HOME 在 PhoneWindowManager.interceptKeyBeforeDispatching 就被拦掉了，
-     * 应用拿不到；但手表 ROM 常把侧键映射成 STEM_PRIMARY 之类的自定义键直发应用。
-     * 这条日志用来确认"实体键到底能不能到应用层" —— 能到的话，按键和手势就可以彻底分开。
+     * 华强北一类手表的侧键在内核层直接映射成 KEYCODE_F9 直发应用；把侧键报成 HOME 的机型
+     * 用 HOME 预适配。BACK 预设不在这里处理 —— 返回键走 [onBackPressedDispatcher]，
+     * 以免和 BackHandler / 返回导航抢。
+     *
+     * 该拦截停在 onKeyDown（而非 dispatchKeyEvent 顶层），优先级较低，不抢弹窗与子控件。
+     * 仅当键码命中当前预设时才消费，其余键照常透传并记日志。
      */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val preset = vm.sideKeyPreset.value
+        if (
+            (preset == SideKeyPreset.F9 || preset == SideKeyPreset.HOME) &&
+            keyCode == preset.keyCode &&
+            event.action == android.view.KeyEvent.ACTION_DOWN &&
+            event.repeatCount == 0
+        ) {
+            GestureTrace.log("SIDE_KEY ${preset.name} -> toggle app list")
+            vm.toggleAppListFromSideKey()
+            return true
+        }
         GestureTrace.log(
             "KEY down code=$keyCode name=${android.view.KeyEvent.keyCodeToString(keyCode)} repeat=${event.repeatCount}",
         )

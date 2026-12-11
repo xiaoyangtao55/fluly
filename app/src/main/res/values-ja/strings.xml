@@ -235,9 +235,11 @@
     <string name="settings_icon_shadow">アイコンシャドウ</string>
     <string name="settings_icon_shadow_sub">アプリアイコンとドラッグプレビューのシャドウ描画を軽減</string>
     <string name="settings_direct_launch_app_list">Fluly 起動時にアプリリストへ</string>
-    <string name="settings_home_intent_app_list">HOME キーでアプリリストを開く</string>
-    <string name="settings_home_intent_app_list_on">HOME キーと下部スワイプの両方でアプリリストを開きます</string>
-    <string name="settings_home_intent_app_list_off">HOME キーは文字盤に戻るだけです</string>
+    <string name="settings_side_key_preset">サイドキーでアプリリストを開く</string>
+    <string name="settings_side_key_preset_sub">ランチャー内でのみ有効。文字盤とアプリリストを切り替えます。華強北モデルのサイドキーは通常 F9 です</string>
+    <string name="settings_side_key_preset_f9">F9 キー</string>
+    <string name="settings_side_key_preset_home">HOME キー</string>
+    <string name="settings_side_key_preset_back">戻るキー</string>
     <string name="settings_direct_launch_app_list_on">起動後にアプリリストを表示し、文字盤に戻る操作を維持</string>
     <string name="settings_direct_launch_app_list_off">デフォルトで最初に文字盤を表示</string>
 
