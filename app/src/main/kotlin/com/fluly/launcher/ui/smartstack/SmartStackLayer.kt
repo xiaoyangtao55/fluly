@@ -507,6 +507,8 @@ private sealed interface PressHoldResult {
 fun SmartStackLayer(
     apps: List<AppInfo>,
     sideScreenShortcuts: List<String?>,
+    /** 顶行「最近应用」的 componentKey，最近使用在前；只展示、不参与编辑。 */
+    recentAppKeys: List<String> = emptyList(),
     previewGroups: List<NotificationGroupUi>,
     shortcutRows: Int = 2,
     shortcutColumns: Int = 4,
@@ -569,6 +571,20 @@ fun SmartStackLayer(
     // 通知横幅占一行时保留 4x2；关闭通知后利用空出的高度扩成 4x3。
     val effectiveShortcutRows = if (showNotificationPreview) 2 else 3
     val effectiveShortcutColumns = 4
+    // 顶行给「最近应用」，其余行才是可自定义的快捷启动。
+    val recentRowSize = effectiveShortcutColumns
+    val installedRecentApps = remember(recentAppKeys, apps) {
+        recentAppKeys.asSequence()
+            .filter(String::isNotBlank)
+            .distinct()
+            .mapNotNull { key -> apps.firstOrNull { it.componentKey == key } }
+            .toList()
+    }
+    // 还没有任何启动历史时**不占**顶行：整个 dock 仍按普通快捷启动排，避免新装/恢复
+    // 默认后留出一整行空位。等到第一次启动应用、历史出现后再切到「顶行最近 + 下方手动」。
+    val hasRecentApps = installedRecentApps.isNotEmpty()
+    val manualShortcutRows =
+        if (hasRecentApps) (effectiveShortcutRows - 1).coerceAtLeast(0) else effectiveShortcutRows
     val expandedShortcutGrid = effectiveShortcutRows >= 3
     val usesElasticOverscroll = sideScreenContentUsesElasticOverscroll(
         showMusicCard = showMusicCard,
@@ -576,7 +592,7 @@ fun SmartStackLayer(
         expandedShortcutGrid = expandedShortcutGrid,
     )
     val canOpenNotificationsFromSide = showNotificationPreview
-    val visibleShortcutCount = effectiveShortcutRows * effectiveShortcutColumns
+    val visibleShortcutCount = manualShortcutRows * effectiveShortcutColumns
     LaunchedEffect(visibleShortcutCount) { slotCenters.clear() }
     val context = LocalContext.current
 
@@ -585,6 +601,18 @@ fun SmartStackLayer(
             val appKey = sideScreenShortcuts.getOrNull(i)
             appKey?.let { key -> apps.firstOrNull { it.componentKey == key } }
         }
+    }
+    // 最近应用与手动槽位去重：同一个应用已经在下面固定了，就不在顶行再出现一次，
+    // 空出的位置由更早的历史回填。仍不足 4 个时补 null，保持顶行四格对齐。
+    val manualShortcutKeys = remember(shortcutItems) {
+        shortcutItems.mapNotNull { it?.componentKey }.toSet()
+    }
+    val recentItems = remember(installedRecentApps, manualShortcutKeys, recentRowSize) {
+        val resolved = installedRecentApps.asSequence()
+            .filter { it.componentKey !in manualShortcutKeys }
+            .take(recentRowSize)
+            .toList()
+        List(recentRowSize) { resolved.getOrNull(it) }
     }
     val previewRows = remember(previewGroups, showNotificationPreview) {
         if (showNotificationPreview) buildPreviewRows(previewGroups, maxRows = 1) else emptyList()
@@ -853,6 +881,7 @@ fun SmartStackLayer(
             }
             QuickPanel(
                 items = shortcutItems,
+                recentItems = recentItems,
                 slotCenters = slotCenters,
                 dockWidth = contentWidth,
                 glassHighlightEnabled = glassHighlightEnabled,
@@ -2240,6 +2269,8 @@ private val QUICK_DOCK_PADDING_VERTICAL = 18.dp
 
 @Composable private fun QuickPanel(
     items: List<AppInfo?>,
+    /** 顶行「最近应用」，固定只读：点了就启动，不显示加号/长按菜单/拖动。 */
+    recentItems: List<AppInfo?>,
     slotCenters: MutableMap<Int, Offset>,
     /** 与通知横幅/音乐卡同源的内容宽度，dock 必须与它们左右对齐。 */
     dockWidth: Dp,
@@ -2305,6 +2336,40 @@ private val QUICK_DOCK_PADDING_VERTICAL = 18.dp
             verticalArrangement = Arrangement.spacedBy(iconSpacing),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // 顶行最近应用：只读，点了就启动。槽位键用负数，和下面可拖动的
+            // 手动槽位（0..N-1）分开，免得两套 slotCenters 撞车。
+            // 没有任何历史（或全被下方固定位占了）时整行不画，dock 保持普通网格的样子。
+            val showRecentRow = recentItems.any { it != null }
+            if (showRecentRow) {
+                Row(horizontalArrangement = Arrangement.spacedBy(iconSpacing)) {
+                    recentItems.forEachIndexed { index, item ->
+                        val recentSlot = -(index + 1)
+                        Box(
+                            Modifier.onGloballyPositioned { c ->
+                                val p = c.positionInRoot()
+                                slotCenters[recentSlot] =
+                                    Offset(p.x + c.size.width / 2f, p.y + c.size.height / 2f)
+                            },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (item == null) {
+                                Spacer(Modifier.size(iconSize))
+                            } else {
+                                AppBubble(
+                                    item.cachedIcon,
+                                    iconSize,
+                                    onClick = { onClickApp(recentSlot, item) },
+                                    onLongClick = null,
+                                    shape = QuickDockIconShape,
+                                )
+                            }
+                        }
+                    }
+                    repeat((columns - recentItems.size).coerceAtLeast(0)) {
+                        Spacer(Modifier.size(iconSize))
+                    }
+                }
+            }
             items.chunked(columns).forEachIndexed { rowIndex, row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(iconSpacing)) {
                     row.forEachIndexed { colIndex, item ->

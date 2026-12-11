@@ -459,6 +459,7 @@ fun LauncherScreen(vm: LauncherViewModel) {
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
     val sideScreenEnabled by vm.sideScreenEnabled.collectAsStateWithLifecycle()
     val sideScreenShortcuts by vm.sideScreenShortcuts.collectAsStateWithLifecycle()
+    val recentAppKeys by vm.recentAppKeys.collectAsStateWithLifecycle()
     val sideScreenShortcutRows by vm.sideScreenShortcutRows.collectAsStateWithLifecycle()
     val sideScreenShortcutCols by vm.sideScreenShortcutCols.collectAsStateWithLifecycle()
     val blurEnabled by vm.blurEnabled.collectAsStateWithLifecycle()
@@ -2725,6 +2726,7 @@ fun LauncherScreen(vm: LauncherViewModel) {
                     SmartStackLayer(
                         apps = allApps,
                         sideScreenShortcuts = sideScreenShortcuts,
+                        recentAppKeys = recentAppKeys,
                         shortcutRows = sideScreenShortcutRows,
                         shortcutColumns = sideScreenShortcutCols,
                         previewGroups = sideScreenPreviewGroups,

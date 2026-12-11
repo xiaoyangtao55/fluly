@@ -368,7 +368,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val KEY_SIDE_SCREEN_WIDGETS = stringPreferencesKey("side_screen_widgets")
         val KEY_SIDE_SCREEN_SHORTCUT_ROWS = intPreferencesKey("side_screen_shortcut_rows")
         val KEY_SIDE_SCREEN_SHORTCUT_COLS = intPreferencesKey("side_screen_shortcut_cols")
+        /** 负一屏顶行「最近应用」的启动历史，按最近使用排序的 componentKey 列表。 */
+        private val KEY_RECENT_APPS = stringPreferencesKey("recent_apps")
         private const val SIDE_SCREEN_SHORTCUT_SLOT_CAPACITY = 12
+        /** 最近应用只保留最近这么多条，够填满顶行（4 格）并在与手动槽位重复时回填。 */
+        private const val RECENT_APP_HISTORY_CAPACITY = 12
         private const val APP_LIST_LEFT_SAFE_INSET_MAX_PERCENT = 50
 
         private fun normalizeEdgeBlurTenths(value: Int): Int {
@@ -428,6 +432,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val sideScreenShortcutCols: StateFlow<Int> = _sideScreenShortcutCols.asStateFlow()
     private val _sideScreenShortcuts = MutableStateFlow(List(SIDE_SCREEN_SHORTCUT_SLOT_CAPACITY) { null as String? })
     val sideScreenShortcuts: StateFlow<List<String?>> = _sideScreenShortcuts.asStateFlow()
+    private val _recentAppKeys = MutableStateFlow<List<String>>(emptyList())
+    val recentAppKeys: StateFlow<List<String>> = _recentAppKeys.asStateFlow()
 
     private val _sideScreenWidgetSlots = MutableStateFlow(emptyList<String?>())
     val sideScreenWidgetSlots: StateFlow<List<String?>> = _sideScreenWidgetSlots.asStateFlow()
@@ -960,6 +966,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val loadedSideScreenShortcuts = parseSideScreenShortcuts(prefs[KEY_SIDE_SCREEN_SHORTCUTS])
                 if (_sideScreenShortcuts.value != loadedSideScreenShortcuts) {
                     _sideScreenShortcuts.value = loadedSideScreenShortcuts
+                }
+
+                val loadedRecentApps = parseRecentApps(prefs[KEY_RECENT_APPS])
+                if (_recentAppKeys.value != loadedRecentApps) {
+                    _recentAppKeys.value = loadedRecentApps
                 }
 
                 val loadedWidgets = parseSideScreenWidgets(prefs[KEY_SIDE_SCREEN_WIDGETS])
@@ -1602,6 +1613,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         launchJob = viewModelScope.launch {
             delay(launchDelayMs)
             val launched = appRepository.launchApp(appInfo)
+            if (launched) recordRecentApp(appInfo.componentKey)
             externalLaunchTracker.onDispatchResult(sessionId, launched)
             publishExternalLaunchState()
             applyExternalLaunchState(showFailureToast = !launched)
@@ -3628,6 +3640,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /**
+     * 记录一次成功的应用启动，供负一屏顶行「最近应用」使用。
+     *
+     * 只在 [openApp] 里 `launchApp` 返回 true 时调用，所以失败/被拦截的启动不会污染
+     * 历史；同一应用再启动只是提到最前，不会重复占位。
+     */
+    private fun recordRecentApp(componentKey: String) {
+        if (componentKey.isBlank()) return
+        val next = (listOf(componentKey) + _recentAppKeys.value.filter { it != componentKey })
+            .take(RECENT_APP_HISTORY_CAPACITY)
+        _recentAppKeys.value = next
+        persist {
+            store.edit { prefs ->
+                val serialized = next.joinToString("\n")
+                if (serialized.isEmpty()) {
+                    prefs.remove(KEY_RECENT_APPS)
+                } else {
+                    prefs[KEY_RECENT_APPS] = serialized
+                }
+            }
+        }
+    }
+
     fun toggleNotificationGroup(packageName: String) {
         if (packageName.isBlank()) return
         _expandedNotificationGroups.value = _expandedNotificationGroups.value.toMutableSet().apply {
@@ -3752,6 +3787,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _sideScreenShortcutRows.value = 2
         _sideScreenShortcutCols.value = 4
         _sideScreenShortcuts.value = List(SIDE_SCREEN_SHORTCUT_SLOT_CAPACITY) { null }
+        _recentAppKeys.value = emptyList()
         _sideScreenWidgetSlots.value = emptyList()
         _blurEnabled.value = defaultBlurEnabled
         _edgeBlurEnabled.value = false
@@ -3946,6 +3982,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 it[KEY_NOTIFICATION_SETTING_MIGRATED] = true
                 it.remove(KEY_SIDE_SCREEN_SHORTCUTS)
                 it.remove(KEY_SIDE_SCREEN_WIDGETS)
+                it.remove(KEY_RECENT_APPS)
                 it.remove(KEY_HIDDEN_APPS)
                 it.remove(KEY_ICON_PACK_PACKAGE)
                 it[KEY_SELECTED_WATCHFACE_ID] = BUILT_IN_WATCHFACE_ID
@@ -4142,6 +4179,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             shortcuts.getOrNull(index)?.takeIf { it.isNotBlank() } ?: ""
         }
         return if (normalized.all(String::isEmpty)) "" else normalized.joinToString("|")
+    }
+
+    private fun parseRecentApps(raw: String?): List<String> {
+        return raw
+            ?.split('\n')
+            ?.map(String::trim)
+            ?.filter(String::isNotEmpty)
+            ?.distinct()
+            ?.take(RECENT_APP_HISTORY_CAPACITY)
+            .orEmpty()
     }
 
     private fun parseSideScreenWidgets(raw: String?): List<String?> {
