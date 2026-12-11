@@ -183,6 +183,5 @@ internal fun buildSettingsSearchIndex(context: Context): List<SettingsSearchEntr
     SettingsSearchEntry("BACKUP_IMPORT", null, s(R.string.settings_backup_import_page), s(R.string.settings_backup_import_page_sub), listOf("drpz", "import config", "daoru", "huifu", "restore")),
     SettingsSearchEntry("LANGUAGE", null, s(R.string.settings_language), s(R.string.search_d_language), listOf("yy", "language", "yuyan", "zhongwen", "english")),
     SettingsSearchEntry("ABOUT", null, s(R.string.settings_about), s(R.string.search_d_about), listOf("gy", "about", "banben")),
-    SettingsSearchEntry("DONATE", null, s(R.string.search_t_donate), s(R.string.search_d_donate), listOf("jz", "donate", "juanzeng")),
     )
 }

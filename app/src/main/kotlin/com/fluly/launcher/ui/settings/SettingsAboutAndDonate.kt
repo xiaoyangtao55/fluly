@@ -66,9 +66,11 @@ import androidx.core.graphics.drawable.toBitmap
 import com.fluly.launcher.ABOUT_VERSION
 import com.fluly.launcher.AUTHOR_BILIBILI_URL
 import com.fluly.launcher.AUTHOR_QQ_NUMBER
-import com.fluly.launcher.COMMUNITY_GROUP_2_NUMBER
-import com.fluly.launcher.COMMUNITY_GROUP_NUMBER
 import com.fluly.launcher.OPEN_SOURCE_PROJECTS
+import com.fluly.launcher.ORIGINAL_AUTHOR_BILIBILI_URL
+import com.fluly.launcher.ORIGINAL_AUTHOR_QQ_NUMBER
+import com.fluly.launcher.OpenSourceProject
+import com.fluly.launcher.REFERENCE_PROJECTS
 import com.fluly.launcher.R
 import com.fluly.launcher.diagnostics.DiagnosticsInformationSection
 import com.fluly.launcher.diagnostics.DiagnosticsSettingsSection
@@ -100,54 +102,19 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun AboutCard(
     scale: Float,
-    onDonateClick: () -> Unit,
     onVersionClick: () -> Unit
 ) {
     val launcherStyle = LauncherTheme.style
     val context = LocalContext.current
-    // 两个交流群的选择弹窗。做成弹窗而不是并排两张卡：关于页在 230dp 圆屏上已经很挤，
-    // 多一张卡就要多滚一屏，而「进哪个群」是个二选一的一次性决定，弹窗更合适。
-    var groupPickerVisible by remember { mutableStateOf(false) }
-    // QQ 的邀请链接带一次性 authKey，发到群里或用久了就会失效，所以只留群号：
-    // 点一下复制，用户自己在 QQ 里搜索。和作者 QQ 用的是同一套交互。
-    fun copyGroupNumber(number: String) {
-        groupPickerVisible = false
+    fun openProfile(url: String) {
+        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+    }
+    // 两个 QQ 都只放号码，点一下复制、让用户自己在 QQ 里搜索：邀请链接带一次性
+    // authKey，发出去或用久了会失效。
+    fun copyQq(number: String) {
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         clipboard?.setPrimaryClip(ClipData.newPlainText("QQ", number))
-        Toast.makeText(
-            context,
-            context.getString(R.string.about_group_copy_fmt, number),
-            Toast.LENGTH_SHORT,
-        ).show()
-    }
-    if (groupPickerVisible) {
-        FlulyAlertDialog(
-            onDismissRequest = { groupPickerVisible = false },
-            title = { Text(stringResource(R.string.about_pick_group_title)) },
-            confirmButton = {
-                TextButton(onClick = { copyGroupNumber(COMMUNITY_GROUP_NUMBER) }) {
-                    Text(stringResource(R.string.about_pick_group_1_fmt, COMMUNITY_GROUP_NUMBER))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { copyGroupNumber(COMMUNITY_GROUP_2_NUMBER) }) {
-                    Text(stringResource(R.string.about_pick_group_2_fmt, COMMUNITY_GROUP_2_NUMBER))
-                }
-            },
-        )
-    }
-    fun openAuthorProfile() {
-        context.startActivity(
-            Intent(
-                Intent.ACTION_VIEW,
-                android.net.Uri.parse(AUTHOR_BILIBILI_URL)
-            )
-        )
-    }
-    fun copyAuthorQq() {
-        val clipboard = context.getSystemService(ClipboardManager::class.java)
-        clipboard?.setPrimaryClip(ClipData.newPlainText("QQ", AUTHOR_QQ_NUMBER))
-        Toast.makeText(context, context.getString(R.string.about_qq_copy_fmt, AUTHOR_QQ_NUMBER), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.about_qq_copy_fmt, number), Toast.LENGTH_SHORT).show()
     }
     Box(
         modifier = Modifier
@@ -221,57 +188,23 @@ internal fun AboutCard(
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             )
             Spacer(modifier = Modifier.height(22.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(id = R.drawable.author_avatar),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = ::openAuthorProfile)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(
-                        stringResource(R.string.about_author_name),
-                        color = launcherStyle.titleColor,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = ::openAuthorProfile)
-                            .padding(horizontal = 2.dp, vertical = 1.dp)
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        "QQ：$AUTHOR_QQ_NUMBER",
-                        color = launcherStyle.secondaryTextColor,
-                        fontSize = 11.sp,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = ::copyAuthorQq)
-                            .padding(horizontal = 2.dp, vertical = 1.dp)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(18.dp))
-            ActionCard(
-                title = stringResource(R.string.about_join_group),
-                subtitle = stringResource(
-                    R.string.about_community_groups_fmt,
-                    COMMUNITY_GROUP_NUMBER,
-                    COMMUNITY_GROUP_2_NUMBER,
-                ),
-                // 不再直接跳 1 群：两个群都要能进，点击先问一句（见 groupPickerVisible）。
-                onClick = { groupPickerVisible = true },
-                scale = 1f
+            // 两位作者同一套排版：头像 + 名字 + 身份 + QQ，各自点开头像/名字去对应 B 站。
+            AuthorRow(
+                avatarRes = R.drawable.author_avatar,
+                name = stringResource(R.string.about_author_name),
+                role = stringResource(R.string.about_author_role),
+                qq = AUTHOR_QQ_NUMBER,
+                onOpenProfile = { openProfile(AUTHOR_BILIBILI_URL) },
+                onCopyQq = ::copyQq,
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            ActionCard(
-                title = stringResource(R.string.about_donate),
-                subtitle = stringResource(R.string.about_donate_methods),
-                onClick = onDonateClick,
-                scale = 1f
+            Spacer(modifier = Modifier.height(14.dp))
+            AuthorRow(
+                avatarRes = R.drawable.author_avatar_original,
+                name = stringResource(R.string.about_original_author_name),
+                role = stringResource(R.string.about_original_author_role),
+                qq = ORIGINAL_AUTHOR_QQ_NUMBER,
+                onOpenProfile = { openProfile(ORIGINAL_AUTHOR_BILIBILI_URL) },
+                onCopyQq = ::copyQq,
             )
             Spacer(modifier = Modifier.height(18.dp))
             Text(
@@ -282,21 +215,95 @@ internal fun AboutCard(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(8.dp))
-            OPEN_SOURCE_PROJECTS.forEachIndexed { index, project ->
-                ActionCard(
-                    title = project.name,
-                    subtitle = project.url,
-                    onClick = {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, android.net.Uri.parse(project.url))
-                        )
-                    },
-                    scale = 1f,
+            ProjectLinks(OPEN_SOURCE_PROJECTS)
+            // 参考实现：没有直接引入代码，只按它们的文件格式/行为做互操作实现，
+            // 单独一个板块列，免得和上面真正的依赖混在一起。
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = stringResource(R.string.about_reference_projects),
+                color = launcherStyle.titleColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ProjectLinks(REFERENCE_PROJECTS)
+        }
+    }
+}
+
+/** 作者行：两位作者共用同一套排版，只是头像、名字、身份、QQ 与主页不同。 */
+@Composable
+private fun AuthorRow(
+    avatarRes: Int,
+    name: String,
+    role: String,
+    qq: String,
+    onOpenProfile: () -> Unit,
+    onCopyQq: (String) -> Unit,
+) {
+    val launcherStyle = LauncherTheme.style
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painter = painterResource(id = avatarRes),
+            contentDescription = null,
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onOpenProfile),
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Column {
+            Text(
+                name,
+                color = launcherStyle.titleColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onOpenProfile)
+                    .padding(horizontal = 2.dp, vertical = 1.dp),
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                role,
+                color = launcherStyle.secondaryTextColor,
+                fontSize = 10.sp,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                "QQ：$qq",
+                color = launcherStyle.secondaryTextColor,
+                fontSize = 11.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onCopyQq(qq) }
+                    .padding(horizontal = 2.dp, vertical = 1.dp),
+            )
+        }
+    }
+}
+
+/** 一组可点击跳转的项目卡片，开源依赖与参考实现两个板块共用。 */
+@Composable
+private fun ProjectLinks(projects: List<OpenSourceProject>) {
+    val context = LocalContext.current
+    projects.forEachIndexed { index, project ->
+        ActionCard(
+            title = project.name,
+            subtitle = project.url,
+            onClick = {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(project.url))
                 )
-                if (index != OPEN_SOURCE_PROJECTS.lastIndex) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-            }
+            },
+            scale = 1f,
+        )
+        if (index != projects.lastIndex) {
+            Spacer(modifier = Modifier.height(10.dp))
         }
     }
 }

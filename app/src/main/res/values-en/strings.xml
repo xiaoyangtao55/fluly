@@ -276,7 +276,6 @@
     <string name="search_t_motion_profile_entry">Motion profile entry</string>
     <string name="search_t_music_text_anim">Music text animation</string>
     <string name="search_t_backup">Backup and restore</string>
-    <string name="search_t_donate">Donate</string>
 
     <!-- Search index: descriptions -->
     <string name="search_d_appearance">Layout, theme, UI style and blur</string>
@@ -362,7 +361,6 @@
     <string name="search_d_language">Interface language: system, 中文, English or 日本語</string>
     <string name="search_d_app_list_background">Solid colour, custom colour, follow watch face or custom image</string>
     <string name="search_d_about">Version and credits</string>
-    <string name="search_d_donate">Support development</string>
 
     <!-- Common actions -->
     <string name="settings_language_restart_title">Restart Required</string>
@@ -552,18 +550,13 @@
     <string name="settings_donate_wechat">WeChat</string>
     <string name="settings_donate_preview_tap">Tap the thumbnail to view full screen</string>
     <string name="settings_donate_alipay">Alipay</string>
-    <string name="about_author_name">柚子柚子皮</string>
-    <string name="about_community_group_fmt">Group: %s</string>
-    <string name="about_community_groups_fmt">Group 1: %1$s · Group 2: %2$s</string>
-    <string name="about_pick_group_title">Copy the number, then search in QQ</string>
-    <string name="about_pick_group_1_fmt">Group 1 · %s</string>
-    <string name="about_pick_group_2_fmt">Group 2 · %s</string>
-    <string name="about_join_group">Join the community for updates</string>
-    <string name="about_donate">Support development</string>
-    <string name="about_donate_methods">WeChat / Alipay</string>
+    <string name="about_author_name">杨桃杨杨</string>
+    <string name="about_author_role">Follow-up developer</string>
+    <string name="about_original_author_name">柚子柚子皮</string>
+    <string name="about_original_author_role">Flue Next developer</string>
     <string name="about_open_source">Open-source projects</string>
+    <string name="about_reference_projects">Reference implementations</string>
     <string name="about_qq_copy_fmt">QQ copied: %s</string>
-    <string name="about_group_copy_fmt">Group number copied: %s — search for it in QQ to join</string>
 
     <!-- Language AI disclaimer -->
     <string name="settings_lang_ai_disclaimer_en">English and Japanese translations are AI-generated and may not be fully accurate.</string>

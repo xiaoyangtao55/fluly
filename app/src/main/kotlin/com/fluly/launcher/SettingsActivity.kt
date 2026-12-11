@@ -203,8 +203,26 @@ import top.yukonga.miuix.kmp.icon.extended.Settings as OfficialSettings
 
 internal val ABOUT_VERSION = BuildConfig.VERSION_NAME
 internal data class OpenSourceProject(val name: String, val url: String)
+/**
+ * 关于页列出的开源项目 = **桌面端（:app）实际用到的库**。
+ *
+ * 只列真正随 APK 分发/直接依赖的项目；编辑器、Agent（PRoot、FFmpegKit 等）是
+ * Studio 侧的东西，不进这份列表，等 Studio 有自己的关于页再单独维护。
+ */
 internal val OPEN_SOURCE_PROJECTS = listOf(
+    OpenSourceProject("AndroidX / Jetpack Compose", "https://developer.android.com/jetpack/compose"),
     OpenSourceProject("compose-miuix-ui/miuix", "https://github.com/compose-miuix-ui/miuix"),
+    OpenSourceProject("skydoves/Cloudy", "https://github.com/skydoves/Cloudy"),
+    OpenSourceProject("Dimezis/BlurView", "https://github.com/Dimezis/BlurView"),
+    OpenSourceProject("luaj/luaj", "https://github.com/luaj/luaj"),
+    OpenSourceProject("XZ for Java", "https://tukaani.org/xz/java.html"),
+)
+
+/**
+ * 参考实现：Fluly 没有直接引入它们的代码，而是按其公开的文件格式做互操作
+ * （表盘运行时、表盘包格式、外部数据接口等）。关于页单独列一块。
+ */
+internal val REFERENCE_PROJECTS = listOf(
     OpenSourceProject("ailife8881/wftools", "https://gitlab.com/ailife8881/wftools"),
     OpenSourceProject("ailife8881/clox", "https://gitlab.com/ailife8881/clox"),
     OpenSourceProject(
@@ -215,14 +233,12 @@ internal val OPEN_SOURCE_PROJECTS = listOf(
         "ailife8881/watchmaker-definition",
         "https://gitlab.com/ailife8881/watchmaker-definition",
     ),
-    OpenSourceProject("FFmpeg", "https://ffmpeg.org"),
 )
-// 两个交流群。第二个是后来开的，容量满了才会用到，所以入口做成「点一下问你进哪个」
-// 而不是并排两张卡 —— 关于页在 230dp 圆屏上已经很挤，多一张卡就要多滚一屏。
-internal const val COMMUNITY_GROUP_NUMBER = "1097162313"
-internal const val COMMUNITY_GROUP_2_NUMBER = "318567840"
-internal const val AUTHOR_QQ_NUMBER = "3513903055"
-internal const val AUTHOR_BILIBILI_URL = "https://m.bilibili.com/space/1609437970"
+// 现任维护者 QQ；原作者的联系方式也一并保留在关于页，方便老用户找到原来的作者。
+internal const val AUTHOR_QQ_NUMBER = "2700327717"
+internal const val ORIGINAL_AUTHOR_QQ_NUMBER = "3513903055"
+internal const val AUTHOR_BILIBILI_URL = "https://space.bilibili.com/1289142181"
+internal const val ORIGINAL_AUTHOR_BILIBILI_URL = "https://m.bilibili.com/space/1609437970"
 private const val DIAGNOSTIC_LOG_DURATION_MS = 5 * 60 * 1000L
 const val EXTRA_SETTINGS_DESTINATION = "settings_destination"
 const val EXTRA_SETTINGS_RETURN_TO_FACE = "settings_return_to_face"
@@ -2980,7 +2996,6 @@ private fun SettingsRootScreen(
             ) { listState, screenCenterY, screenHeightPx, _ ->
                 item("about_card") {
                     AboutCard(
-                        onDonateClick = { navigateTo(SettingsDestination.DONATE) },
                         onVersionClick = {
                             val next = debugTapState.tap(SystemClock.elapsedRealtime())
                             debugTapState = next

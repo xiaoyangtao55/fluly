@@ -276,7 +276,6 @@
     <string name="search_t_motion_profile_entry">动画曲线配置入口</string>
     <string name="search_t_music_text_anim">音乐文字动画</string>
     <string name="search_t_backup">备份与恢复</string>
-    <string name="search_t_donate">捐赠</string>
 
     <!-- 搜索索引：描述 -->
     <string name="search_d_appearance">布局、主题、界面风格与模糊</string>
@@ -362,7 +361,6 @@
     <string name="search_d_language">界面语言：跟随系统 / 中文 / English / 日本語</string>
     <string name="search_d_app_list_background">纯色、自定义颜色、跟随表盘或自定义图片</string>
     <string name="search_d_about">版本与致谢</string>
-    <string name="search_d_donate">支持开发</string>
 
     <!-- 通用动作 -->
     <string name="settings_language_restart_title">需要重启应用</string>
@@ -558,19 +556,13 @@
     <string name="settings_donate_wechat">微信</string>
     <string name="settings_donate_preview_tap">点击预览图全屏查看</string>
     <string name="settings_donate_alipay">支付宝</string>
-    <string name="about_author_name">柚子柚子皮</string>
-    <string name="about_community_group_fmt">群号 %s</string>
-    <!-- 两个交流群：副标题把两个都列出来，点击后再弹窗问进哪个 -->
-    <string name="about_community_groups_fmt">1群 %1$s · 2群 %2$s</string>
-    <string name="about_pick_group_title">复制群号后在 QQ 搜索</string>
-    <string name="about_pick_group_1_fmt">1群 %s</string>
-    <string name="about_pick_group_2_fmt">2群 %s</string>
-    <string name="about_join_group">加入交流群获取更新</string>
-    <string name="about_donate">捐赠支持</string>
-    <string name="about_donate_methods">微信 / 支付宝</string>
+    <string name="about_author_name">杨桃杨杨</string>
+    <string name="about_author_role">后续开发者</string>
+    <string name="about_original_author_name">柚子柚子皮</string>
+    <string name="about_original_author_role">Flue Next开发者</string>
     <string name="about_open_source">开源项目</string>
+    <string name="about_reference_projects">参考实现</string>
     <string name="about_qq_copy_fmt">已复制 QQ：%s</string>
-    <string name="about_group_copy_fmt">已复制群号 %s，请在 QQ 中搜索加入</string>
 
     <!-- 语言页 AI 翻译免责 -->
     <string name="settings_lang_ai_disclaimer_en">English and Japanese translations are AI-generated and may not be fully accurate.</string>
