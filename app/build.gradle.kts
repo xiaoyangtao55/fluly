@@ -47,8 +47,8 @@ android {
         applicationId = "com.fluly.launcher"
         minSdk = 27
         targetSdk = 36
-        versionCode = 35
-        versionName = "2.7.0"
+        versionCode = 36
+        versionName = "2.7.1"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
 
         // 商店默认地址现在由 :watchface-editor 的 buildConfigField 提供
