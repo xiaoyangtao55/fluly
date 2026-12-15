@@ -211,7 +211,7 @@ data class LauncherStyle(
     }
 }
 
-private val LocalLauncherStyle = compositionLocalOf { appleWatchLauncherStyle(darkMode = true) }
+private val LocalLauncherStyle = compositionLocalOf { miuixLauncherStyle(darkMode = true) }
 
 val UiStyle.isMaterial: Boolean
     get() = this == UiStyle.MATERIAL_3
@@ -319,40 +319,46 @@ fun appleWatchLauncherStyle(darkMode: Boolean): LauncherStyle {
  *
  * 玻璃质感与其它风格共用 [flulyGlassTokens]，不另起配方。
  */
-fun miuixLauncherStyle(darkMode: Boolean): LauncherStyle {
-    val bg = if (darkMode) Color(0xFF000000) else Color(0xFFF7F7F7)
-    val card = if (darkMode) Color(0xFF1F1F1F) else Color(0xFFFFFFFF)
-    // 按下态只比卡片深/浅一档，HyperOS 的按压反馈很克制。
-    val cardPressed = if (darkMode) Color(0xFF2C2C2C) else Color(0xFFEDEDED)
-    val accent = Color(0xFF3482FF)
-    val text = if (darkMode) Color(0xE6FFFFFF) else Color(0xE6000000)
-    val secondary = if (darkMode) Color(0x80FFFFFF) else Color(0x80000000)
-    val hairline = if (darkMode) Color(0x14FFFFFF) else Color(0x0F000000)
+fun miuixLauncherStyle(
+    darkMode: Boolean,
+    accent: Color = MiuixPalette.Blue500,
+): LauncherStyle = miuixStyleFromColors(darkMode, miuixColors(darkMode, accent))
+
+/** 由种子色取色生成 MIUIX 风格（见 [miuixColorsFromSeed]）。 */
+fun miuixLauncherStyleFromSeed(
+    darkMode: Boolean,
+    seed: Color,
+): LauncherStyle = miuixStyleFromColors(darkMode, miuixColorsFromSeed(darkMode, seed))
+
+private fun miuixStyleFromColors(
+    darkMode: Boolean,
+    colors: MiuixColors,
+): LauncherStyle {
     return LauncherStyle(
         uiStyle = UiStyle.MIUIX,
-        screenBackground = bg,
+        screenBackground = colors.background,
         screenScrim = Brush.verticalGradient(
             listOf(
                 Color.Transparent,
                 Color.Transparent,
-                Color.Black.copy(alpha = if (darkMode) 0.18f else 0.04f)
+                colors.scrim
             )
         ),
-        cardColor = card,
-        pressedCardColor = cardPressed,
-        selectedCardColor = accent.copy(alpha = if (darkMode) 0.20f else 0.10f),
-        outlineColor = hairline,
-        titleColor = text,
-        bodyColor = text,
-        secondaryTextColor = secondary,
-        accentColor = accent,
+        cardColor = colors.surface,
+        pressedCardColor = colors.surfacePressed,
+        selectedCardColor = colors.surfaceSelected,
+        outlineColor = colors.divider,
+        titleColor = colors.textPrimary,
+        bodyColor = colors.textPrimary,
+        secondaryTextColor = colors.textSecondary,
+        accentColor = colors.accent,
         // MIUIX 的开关 / 选中态统一使用蓝色强调色，而不是绿色。
-        positiveColor = accent,
-        topBarChipColor = if (darkMode) Color(0xFF2C2C2C) else Color(0xFFECECEC),
-        topBarTextColor = text,
-        appListBaseColor = card,
-        appListFadeColor = bg.copy(alpha = if (darkMode) 0.86f else 0.92f),
-        appListPressedOverlay = if (darkMode) Color(0x14FFFFFF) else Color(0x0D000000),
+        positiveColor = colors.accent,
+        topBarChipColor = colors.surfaceChip,
+        topBarTextColor = colors.textPrimary,
+        appListBaseColor = colors.surface,
+        appListFadeColor = colors.appListFade,
+        appListPressedOverlay = colors.appListPressedOverlay,
         cardShape = RoundedCornerShape(18.dp),
         compactShape = RoundedCornerShape(14.dp),
         bubbleShape = CircleShape,
@@ -387,9 +393,20 @@ fun miuixLauncherStyle(darkMode: Boolean): LauncherStyle {
     )
 }
 
-/** 按风格选择令牌。未单独定义的档位回落 watchOS 档，保持与改动前一致。 */
-fun launcherStyleFor(uiStyle: UiStyle, darkMode: Boolean): LauncherStyle = when (uiStyle) {
-    UiStyle.MIUIX -> miuixLauncherStyle(darkMode)
+/**
+ * 按风格选择令牌。未单独定义的档位回落 watchOS 档，保持与改动前一致。
+ * MIUIX 档提供 [seedColor] 时按表盘主色取色，否则用 HyperOS 默认品牌蓝。
+ */
+fun launcherStyleFor(
+    uiStyle: UiStyle,
+    darkMode: Boolean,
+    seedColor: Color? = null,
+): LauncherStyle = when (uiStyle) {
+    UiStyle.MIUIX -> if (seedColor != null) {
+        miuixLauncherStyleFromSeed(darkMode, seedColor)
+    } else {
+        miuixLauncherStyle(darkMode)
+    }
     UiStyle.APPLE_WATCH, UiStyle.MATERIAL_3 -> appleWatchLauncherStyle(darkMode)
 }
 

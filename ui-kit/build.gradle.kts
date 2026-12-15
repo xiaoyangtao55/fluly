@@ -64,6 +64,7 @@ dependencies {
     implementation(libs.compose.cloudy)
     implementation(libs.miuix.core)
     implementation(libs.miuix.icons)
+    implementation(libs.material.color.utilities)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

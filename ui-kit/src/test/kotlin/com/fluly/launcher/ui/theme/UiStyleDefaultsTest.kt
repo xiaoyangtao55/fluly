@@ -6,16 +6,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UiStyleDefaultsTest {
     @Test
-    fun `all saved launcher styles migrate to watchOS`() {
-        assertEquals(UiStyle.APPLE_WATCH, DEFAULT_UI_STYLE)
+    fun `all saved launcher styles migrate to miuix`() {
+        assertEquals(UiStyle.MIUIX, DEFAULT_UI_STYLE)
         listOf(null, "not-a-style", "APPLE_WATCH", "MATERIAL_3", "MIUIX").forEach { saved ->
-            assertEquals(UiStyle.APPLE_WATCH, uiStyleFromPreference(saved))
+            assertEquals(UiStyle.MIUIX, uiStyleFromPreference(saved))
         }
     }
 
@@ -63,13 +62,26 @@ class UiStyleDefaultsTest {
     }
 
     @Test
-    fun `launcherStyleFor dispatches only miuix specially`() {
+    fun `launcherStyleFor dispatches explicitly requested styles`() {
         assertEquals(UiStyle.MIUIX, launcherStyleFor(UiStyle.MIUIX, true).uiStyle)
         assertEquals(UiStyle.APPLE_WATCH, launcherStyleFor(UiStyle.APPLE_WATCH, true).uiStyle)
         assertEquals(
             appleWatchLauncherStyle(false).accentColor,
             launcherStyleFor(UiStyle.MATERIAL_3, false).accentColor,
         )
-        assertNotEquals(UiStyle.MIUIX, launcherStyleFor(UiStyle.APPLE_WATCH, false).uiStyle)
+        assertEquals(UiStyle.MIUIX, DEFAULT_UI_STYLE)
+        assertEquals(
+            miuixLauncherStyle(true).accentColor,
+            launcherStyleFor(DEFAULT_UI_STYLE, true).accentColor,
+        )
+        val seed = androidx.compose.ui.graphics.Color(0xFF00AA55)
+        assertEquals(
+            miuixLauncherStyleFromSeed(true, seed).accentColor,
+            launcherStyleFor(UiStyle.MIUIX, true, seed).accentColor,
+        )
+        assertEquals(
+            MiuixPalette.Blue500,
+            launcherStyleFor(UiStyle.MIUIX, true, seedColor = null).accentColor,
+        )
     }
 }

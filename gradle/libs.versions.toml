@@ -15,6 +15,8 @@ coroutines = "1.10.2"
 # 0.9.x raises the Android AAR floor to compileSdk 37. Fluly currently uses
 # AGP 8.13.2 / compileSdk 36, so keep the newest official API-36 build.
 miuix = "0.8.8"
+# material-color-utilities：HCT 调色板与动态配色算法（与 NeriPlayer 同源）。
+material-color-utilities = "4.1.1"
 # BOM 2026.04 捆绑的 material3 1.4.0 里 MaterialExpressiveTheme 仍是 internal，
 # 真 M3 Expressive 主题需要 1.5 的公开 API。app 与 :ui-kit 共用这一份。
 material3 = "1.5.0-alpha14"
@@ -50,6 +52,7 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons", version.ref = "miuix" }
 miuix-core = { module = "top.yukonga.miuix.kmp:miuix", version.ref = "miuix" }
+material-color-utilities = { module = "com.materialkolor:material-color-utilities", version.ref = "material-color-utilities" }
 ffmpeg-kit-video = { module = "dev.ffmpegkit-maintained:ffmpeg-kit-video", version.ref = "ffmpeg-kit" }
 smart-exception-java = { module = "com.arthenica:smart-exception-java", version.ref = "smart-exception" }
 luaj-jse = { module = "org.luaj:luaj-jse", version.ref = "luaj" }

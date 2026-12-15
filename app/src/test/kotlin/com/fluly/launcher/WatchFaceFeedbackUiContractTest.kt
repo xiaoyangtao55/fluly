@@ -20,7 +20,7 @@ class WatchFaceFeedbackUiContractTest {
     fun `launcher theme gives outlined inputs the larger row shape`() {
         val theme = source("com/fluly/launcher/ui/theme/Theme.kt")
         // Check the shape mapping and theme wiring, not a local variable's name.
-        assertTrue(theme.contains("flulyMaterialShapes(appleWatchLauncherStyle(isDark))"))
+        assertTrue(theme.contains("val shapes = remember(style) { flulyMaterialShapes(style) }"))
         assertTrue(theme.contains("val rowShape = style.rowShape as CornerBasedShape"))
         assertTrue(theme.contains("extraSmall = rowShape"))
         assertTrue(Regex("""MaterialTheme\([\s\S]*?shapes\s*=\s*shapes,""").containsMatchIn(theme))

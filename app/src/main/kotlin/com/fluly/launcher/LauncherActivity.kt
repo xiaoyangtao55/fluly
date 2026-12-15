@@ -134,6 +134,7 @@ import androidx.compose.animation.core.spring
 import com.fluly.launcher.ui.notification.NotificationLayer
 import com.fluly.launcher.ui.smartstack.SmartStackLayer
 import com.fluly.launcher.ui.smartstack.WidgetPageLayer
+import com.fluly.launcher.ui.theme.FlulyThemeSeed
 import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.ProvideGlobalUiScale
 import com.fluly.launcher.ui.theme.ThemeMode
@@ -637,6 +638,20 @@ fun LauncherScreen(vm: LauncherViewModel) {
         watchFaceDescriptor = selectedWatchFace,
         enabled = false
     )
+    // 全应用 MIUIX 取色的种子：跟随当前表盘主色，并落盘供其它页面冷启动沿用。
+    val watchFaceThemeSeed = rememberAppListSeedColor(
+        watchFaceId = selectedWatchFaceId,
+        photoPath = builtInPhotoPath,
+        videoPath = builtInVideoPath,
+        photoOptions = photoWatchOptions,
+        videoOptions = videoWatchOptions,
+        watchFaceDescriptor = selectedWatchFace,
+        enabled = true
+    )
+    LaunchedEffect(watchFaceThemeSeed) {
+        FlulyThemeSeed.update(watchFaceThemeSeed)
+        com.fluly.launcher.watchface.WatchFaceThemeSeedStore.save(context, watchFaceThemeSeed)
+    }
     val useAppListWatchFaceColors = false
     val appListColors = appListPalette(
         seed = appListThemeColor,

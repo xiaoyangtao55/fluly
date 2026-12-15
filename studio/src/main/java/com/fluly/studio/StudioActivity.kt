@@ -5,13 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.fluly.launcher.ui.theme.ThemeMode
+import com.fluly.launcher.ui.theme.UiStyle
+import com.fluly.launcher.ui.theme.WatchLauncherTheme
 import com.fluly.launcher.watchface.agent.runtime.WatchAgentViewModel
 import com.fluly.launcher.watchface.agent.tools.InMemoryWatchAgentToolHost
 import com.fluly.launcher.watchface.agent.workspace.SafeProotShellRunner
@@ -48,7 +49,7 @@ class StudioActivity : ComponentActivity() {
             StudioTab.CHAT
         }
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            WatchLauncherTheme(themeMode = ThemeMode.DARK, uiStyle = UiStyle.MIUIX) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     StudioRoot(manager = manager, runner = runner, initialTab = initialTab)
                 }

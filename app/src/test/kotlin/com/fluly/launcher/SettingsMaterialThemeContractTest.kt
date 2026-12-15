@@ -19,13 +19,15 @@ class SettingsMaterialThemeContractTest {
     }
 
     @Test
-    fun `material you uses dynamic colors with an older android fallback`() {
+    fun `settings theme follows miuix without dynamic colors`() {
         val theme = source("ui/theme/SettingsMaterialTheme.kt")
-        assertTrue(theme.contains("Build.VERSION.SDK_INT >= Build.VERSION_CODES.S"))
-        assertTrue(theme.contains("dynamicDarkColorScheme(context)"))
-        assertTrue(theme.contains("dynamicLightColorScheme(context)"))
-        assertTrue(theme.contains("if (dark) darkColorScheme() else lightColorScheme()"))
-        assertTrue(theme.contains("cardColor = colors.surfaceContainerLow"))
-        assertTrue(theme.contains("secondaryTextColor = colors.onSurfaceVariant"))
+        assertTrue(theme.contains("launcherStyleFor(UiStyle.MIUIX, dark, seedColor)"))
+        assertTrue(theme.contains("FlulyThemeSeed.color"))
+        assertTrue(theme.contains("flulyColorScheme(style, dark)"))
+        assertTrue(theme.contains("ProvideLauncherStyle(style)"))
+        assertFalse(theme.contains("dynamicDarkColorScheme"))
+        assertFalse(theme.contains("dynamicLightColorScheme"))
+        assertFalse(theme.contains("UiStyle.MATERIAL_3"))
+        assertFalse(theme.contains("Build.VERSION_CODES.S"))
     }
 }

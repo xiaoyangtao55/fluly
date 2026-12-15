@@ -1,6 +1,7 @@
 package com.fluly.launcher.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -18,50 +19,46 @@ import com.fluly.launcher.ui.common.LocalFlulyScreenShapeOverride
 import com.fluly.launcher.ui.style.FlulyOverlayHost
 
 // Internal component render modes, not user-selectable launcher themes.
-// MATERIAL_3 is still required by the independent settings screen; legacy enum
-// names remain for shared component/source compatibility, never preference selection.
 enum class UiStyle {
     APPLE_WATCH,
     MATERIAL_3,
     MIUIX
 }
 
-/** Launcher styling is fixed; legacy persisted values migrate to watchOS. */
-val DEFAULT_UI_STYLE: UiStyle = UiStyle.APPLE_WATCH
+/** 全应用统一使用 MIUIX（HyperOS 视觉语言）；旧持久化值也迁移到 MIUIX。 */
+val DEFAULT_UI_STYLE: UiStyle = UiStyle.MIUIX
 
 @Suppress("UNUSED_PARAMETER")
 fun uiStyleFromPreference(raw: String?): UiStyle = DEFAULT_UI_STYLE
 
-// 深色 Material3 颜色方案
-private val DarkColorScheme = darkColorScheme(
-    primary = WatchColorsDark.ActiveCyan,
-    secondary = WatchColorsDark.ActiveGreen,
-    tertiary = WatchColorsDark.ActiveBlue,
-    background = WatchColorsDark.Black,
-    surface = WatchColorsDark.Black,
-    onPrimary = WatchColorsDark.White,
-    onSecondary = WatchColorsDark.White,
-    onTertiary = WatchColorsDark.White,
-    onBackground = WatchColorsDark.White,
-    onSurface = WatchColorsDark.White,
-)
-
-// 浅色 Material3 颜色方案
-private val LightColorScheme = lightColorScheme(
-    primary = WatchColorsLight.ActiveCyan,
-    secondary = WatchColorsLight.ActiveGreen,
-    tertiary = WatchColorsLight.ActiveBlue,
-    background = WatchColorsDark.White,
-    surface = WatchColorsDark.White,
-    onPrimary = WatchColorsDark.Black,
-    onSecondary = WatchColorsDark.Black,
-    onTertiary = WatchColorsDark.Black,
-    onBackground = WatchColorsDark.Black,
-    onSurface = WatchColorsDark.Black,
-)
+/** 由风格令牌派生 Material 颜色方案，让原生 Material 组件也跟随当前风格。 */
+internal fun flulyColorScheme(style: LauncherStyle, dark: Boolean): ColorScheme {
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = style.accentColor,
+        onPrimary = Color.White,
+        secondary = style.accentColor,
+        onSecondary = Color.White,
+        tertiary = style.accentColor,
+        background = style.screenBackground,
+        onBackground = style.titleColor,
+        surface = style.screenBackground,
+        onSurface = style.titleColor,
+        surfaceVariant = style.cardColor,
+        onSurfaceVariant = style.secondaryTextColor,
+        outline = style.outlineColor,
+        outlineVariant = style.outlineColor,
+        secondaryContainer = style.selectedCardColor,
+        onSecondaryContainer = style.titleColor,
+        surfaceContainer = style.cardColor,
+        surfaceContainerLow = style.cardColor,
+        surfaceContainerHigh = style.pressedCardColor,
+        surfaceContainerHighest = style.pressedCardColor,
+    )
+}
 
 /** Keeps raw Material text inputs visually aligned with Fluly's larger row corners. */
-private fun flulyMaterialShapes(style: LauncherStyle): Shapes {
+internal fun flulyMaterialShapes(style: LauncherStyle): Shapes {
     val rowShape = style.rowShape as CornerBasedShape
     val cardShape = style.cardShape as CornerBasedShape
     val panelShape = style.panelShape as CornerBasedShape
@@ -86,7 +83,7 @@ val LocalGlobalUiScale = compositionLocalOf { 1f }
 @Composable
 fun WatchLauncherTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    @Suppress("UNUSED_PARAMETER") uiStyle: UiStyle = UiStyle.APPLE_WATCH,
+    uiStyle: UiStyle = DEFAULT_UI_STYLE,
     screenShape: FlulyScreenShape = FlulyScreenShape.AUTO,
     content: @Composable () -> Unit
 ) {
@@ -97,15 +94,16 @@ fun WatchLauncherTheme(
     }
 
     WatchColors.setDarkMode(isDark)
-    val shapes = remember(isDark) { flulyMaterialShapes(appleWatchLauncherStyle(isDark)) }
+    val seedColor = FlulyThemeSeed.color
+    val style = remember(isDark, uiStyle, seedColor) { launcherStyleFor(uiStyle, isDark, seedColor) }
+    val shapes = remember(style) { flulyMaterialShapes(style) }
     MaterialTheme(
-        colorScheme = if (isDark) DarkColorScheme else LightColorScheme,
+        colorScheme = remember(style, isDark) { flulyColorScheme(style, isDark) },
         shapes = shapes,
     ) {
         CompositionLocalProvider(LocalFlulyScreenShapeOverride provides screenShape) {
             ProvideLauncherStyle(
-                uiStyle = UiStyle.APPLE_WATCH,
-                darkMode = isDark,
+                style = style,
                 content = { FlulyOverlayHost(content = content) },
             )
         }

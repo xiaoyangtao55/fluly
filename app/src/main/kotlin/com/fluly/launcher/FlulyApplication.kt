@@ -70,6 +70,8 @@ class FlulyApplication : Application() {
             }
             .catch { emit(FlulyOverlayPreferenceSource.default()) }
         FlulyLog.configureDiagnostics(this)
+        // 冷启动直接进入设置 / 商店 / 编辑器时，沿用上次桌面写下的表盘主色种子。
+        com.fluly.launcher.watchface.WatchFaceThemeSeedStore.restoreIntoMemory(this)
         com.fluly.launcher.status.DoNotDisturbState.initialize(this)
         // Standard, JB, and editor previews all resolve their null weather
         // source through this one application-owned repository. Its cached
