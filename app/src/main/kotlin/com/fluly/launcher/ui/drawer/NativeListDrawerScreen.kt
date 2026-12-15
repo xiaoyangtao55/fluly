@@ -140,7 +140,7 @@ fun NativeListDrawerScreen(
     edgeSpacingCompressionEnabled: Boolean = true,
     iconShadowEnabled: Boolean = true,
     themeColor: Color = Color(0xFF7BE8FF),
-    uiStyle: UiStyle = UiStyle.APPLE_WATCH,
+    uiStyle: UiStyle = UiStyle.MIUIX,
     darkMode: Boolean = true,
     iconSize: Dp = 48.dp,
     topFadeRangeDp: Int = 56,
@@ -232,20 +232,11 @@ fun NativeListDrawerScreen(
     // 该画弧还是画直线，全都要跟着这一个真相来源走。
     val isRoundDevice = isFlulyScreenRound()
     val density = localDensity.density
-    val paletteStyle = if (
-        uiStyle == UiStyle.MATERIAL_3 &&
-        presentation != NativeAppListPresentation.DENSE_GRID
-    ) {
-        UiStyle.APPLE_WATCH
-    } else {
-        uiStyle
-    }
-    val palette = appListPalette(themeColor, darkMode, paletteStyle, useWatchFaceColors)
+    val palette = appListPalette(themeColor, darkMode, uiStyle, useWatchFaceColors)
     // 层内底色的不透明度时钟一字不改，只是「画什么」从一个纯色换成可能带底图 + 遮罩的整层。
     val backgroundLayerAlpha = when {
         // 背板接管期间层内底色必须为 0：两层同色叠加时缩放的那一层就是「跟着缩的黑底」。
         backgroundHandledByPlate -> 0f
-        uiStyle == UiStyle.APPLE_WATCH -> 1f
         else -> entryProgress.coerceIn(0f, 1f)
     }
     val backgroundModifier = if (backgroundPainting != null) {
@@ -273,7 +264,7 @@ fun NativeListDrawerScreen(
                 appListScalePercent = appListScalePercent,
                 edgeAlignEnabled = edgeAlignEnabled,
                 iconSizeDp = iconSize.value,
-                appleWatchIconShape = uiStyle == UiStyle.APPLE_WATCH,
+                appleWatchIconShape = false,
                 fisheyeEnabled = fisheyeEnabled,
                 fisheyeRangeRows = fisheyeRangeRows,
                 fisheyeStrengthPercent = fisheyeStrengthPercent,

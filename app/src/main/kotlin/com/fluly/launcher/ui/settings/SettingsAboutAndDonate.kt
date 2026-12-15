@@ -129,10 +129,7 @@ internal fun AboutCard(
             // 「圆屏形状取值统一走这个入口」，不是指望它变胶囊。
             .clip(launcherStyle.roundAwareCardShape())
             .background(launcherStyle.cardColor)
-            .then(
-                if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) Modifier
-                else Modifier.border(1.dp, launcherStyle.outlineColor, launcherStyle.roundAwareCardShape()),
-            )
+            .then(Modifier.border(1.dp, launcherStyle.outlineColor, launcherStyle.roundAwareCardShape()))
             .padding(horizontal = 20.dp, vertical = 24.dp)
     ) {
         Column(
@@ -389,35 +386,7 @@ internal fun DonateMethodCard(
     val pressedState = rememberPressedState()
     val pressed by pressedState
     val launcherStyle = LauncherTheme.style
-    if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-        androidx.compose.material3.Surface(
-            onClick = onPreviewClick,
-            modifier = Modifier.fillMaxWidth().chordScaled(scale),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(16.dp))
-                Image(
-                    painter = painterResource(id = resId),
-                    contentDescription = title,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium),
-                )
-            }
-        }
-        return
-    }
+
     val pressedScale = animateFloatAsState(
         if (pressed) 0.962f else 1f,
         animationSpec = spring(stiffness = 820f, dampingRatio = 0.74f),

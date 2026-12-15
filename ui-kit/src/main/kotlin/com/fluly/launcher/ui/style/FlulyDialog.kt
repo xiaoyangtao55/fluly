@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.LocalGlobalUiScale
-import com.fluly.launcher.ui.theme.UiStyle
 
 /**
  * 瞬时提示的统一入口。它把内容注册到同一 Compose 根节点中的 [FlulyOverlayHost]，
@@ -371,21 +370,13 @@ fun FlulyAlertDialog(
                         if (scrollableContent) Modifier.verticalScroll(rememberScrollState())
                         else Modifier,
                     ),
-                horizontalAlignment = if (style.uiStyle == UiStyle.MATERIAL_3) {
-                    Alignment.Start
-                } else {
-                    Alignment.CenterHorizontally
-                },
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .flulyPromptTextReveal(),
-                    contentAlignment = if (style.uiStyle == UiStyle.MATERIAL_3) {
-                        Alignment.CenterStart
-                    } else {
-                        Alignment.Center
-                    },
+                    contentAlignment = Alignment.Center,
                 ) {
                     androidx.compose.material3.ProvideTextStyle(
                         MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -579,7 +570,4 @@ fun <T> FlulySingleChoiceDialog(
 }
 
 @Composable
-private fun flulyPromptButtonShape(): Shape {
-    val style = LauncherTheme.style
-    return if (style.uiStyle == UiStyle.APPLE_WATCH) style.chipShape else style.compactShape
-}
+private fun flulyPromptButtonShape(): Shape = LauncherTheme.style.compactShape

@@ -26,7 +26,7 @@ fun SettingsMaterialTheme(
         ThemeMode.LIGHT -> false
     }
     val seedColor = FlulyThemeSeed.color
-    val style = remember(dark, seedColor) { launcherStyleFor(UiStyle.MIUIX, dark, seedColor) }
+    val style = remember(dark, seedColor) { launcherStyleFor(dark, seedColor) }
     MaterialTheme(
         colorScheme = remember(style, dark) { flulyColorScheme(style, dark) },
         typography = Typography(),

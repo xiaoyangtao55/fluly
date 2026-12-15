@@ -21,7 +21,7 @@ class SettingsMaterialThemeContractTest {
     @Test
     fun `settings theme follows miuix without dynamic colors`() {
         val theme = source("ui/theme/SettingsMaterialTheme.kt")
-        assertTrue(theme.contains("launcherStyleFor(UiStyle.MIUIX, dark, seedColor)"))
+        assertTrue(theme.contains("launcherStyleFor(dark, seedColor)"))
         assertTrue(theme.contains("FlulyThemeSeed.color"))
         assertTrue(theme.contains("flulyColorScheme(style, dark)"))
         assertTrue(theme.contains("ProvideLauncherStyle(style)"))

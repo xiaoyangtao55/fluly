@@ -141,7 +141,7 @@ class AgentUiContractTest {
         assertTrue(components.contains("style.settingsGroupRowSpacing"))
         assertTrue(components.contains("style.settingsRowPressScale"))
         assertTrue(components.contains("style.settingsRowMinHeight"))
-        assertTrue(components.contains("UiStyle.APPLE_WATCH"))
+        assertTrue(components.contains("style.smallControlShape"))
         assertTrue(settings.contains("SettingsIcon("))
         assertTrue(workspacePages.contains("AgentSettingsGroup("))
         assertTrue(workspacePages.contains("AgentSettingsEntry("))

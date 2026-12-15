@@ -87,107 +87,30 @@ internal fun SettingsChoiceRow(
     groupPosition: FlulyGroupPosition = FlulyGroupPosition.Single,
 ) {
     val launcherStyle = LauncherTheme.style
-    if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-        MaterialSettingsListItem(
-            title = title,
-            subtitle = subtitle,
-            scale = scale,
-            enabled = enabled,
-            modifier = Modifier.selectable(
-                selected = selected,
-                enabled = enabled,
-                role = androidx.compose.ui.semantics.Role.RadioButton,
-                onClick = onClick,
-            ),
-            trailing = {
-                androidx.compose.material3.RadioButton(
-                    selected = selected,
-                    onClick = null,
-                    enabled = enabled,
-                )
-            },
-        )
-        return
-    }
+
     val horizontalPadding = flulyRowHorizontalPadding(launcherStyle, rowHeight = 56.dp)
-    if (launcherStyle.uiStyle == UiStyle.MIUIX) {
         // MIUIX：56dp 设置行，选中态在右侧显示 Check 图标。
-        MiuixSettingsCard(
-            modifier = Modifier.chordScaled(scale, enabled),
-            roundRole = RoundElementRole.CAPSULE,
-            groupPosition = groupPosition,
-        ) {
-            MiuixSettingsRow(
-                title = title,
-                subtitle = subtitle.takeIf { it.isNotBlank() },
-                enabled = enabled,
-                onClick = onClick,
-                trailing = {
-                    if (selected) {
-                        Icon(
-                            imageVector = MiuixIcons.Check,
-                            contentDescription = null,
-                            tint = launcherStyle.accentColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            )
-        }
-        return
-    }
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressedScale = animateFloatAsState(
-        if (pressed) 0.964f else 1f,
-        animationSpec = launcherStyle.pressScaleSpec,
-        label = "choice_row_scale"
-    )
-    val rowShape = launcherStyle.roundAwareCompactShape(RoundElementRole.CAPSULE)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale * pressedScale.value
-                scaleY = scale * pressedScale.value
-                alpha = if (enabled) scale.coerceIn(0.55f, 1f) else 0.48f
-            }
-            .clip(rowShape)
-            .background(
-                when {
-                    pressed && selected -> launcherStyle.selectedCardColor.copy(alpha = 0.80f)
-                    pressed -> launcherStyle.pressedCardColor
-                    selected -> launcherStyle.selectedCardColor
-                    else -> launcherStyle.cardColor
-                }
-            )
-            .border(1.dp, launcherStyle.outlineColor, rowShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                onClick = onClick
-            )
-            .padding(horizontal = horizontalPadding, vertical = 14.dp)
+    MiuixSettingsCard(
+        modifier = Modifier.chordScaled(scale, enabled),
+        roundRole = RoundElementRole.CAPSULE,
+        groupPosition = groupPosition,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(0.84f)
-                    .padding(end = 12.dp)
-            ) {
-                Text(title, color = launcherStyle.titleColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(subtitle, color = launcherStyle.secondaryTextColor, fontSize = 12.sp)
+        MiuixSettingsRow(
+            title = title,
+            subtitle = subtitle.takeIf { it.isNotBlank() },
+            enabled = enabled,
+            onClick = onClick,
+            trailing = {
+                if (selected) {
+                    Icon(
+                        imageVector = MiuixIcons.Check,
+                        contentDescription = null,
+                        tint = launcherStyle.accentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
-            if (selected) {
-                Icon(OfficialMiuixIcons.OfficialOk, contentDescription = null, tint = launcherStyle.accentColor)
-            }
-        }
+        )
     }
 }
 
@@ -205,84 +128,29 @@ internal fun SettingsSwitchRow(
     indicatorOnly: Boolean = false,
 ) {
     val launcherStyle = LauncherTheme.style
-    if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-        val leading: (@Composable () -> Unit)? = if (leadingIcon != null || reserveLeadingIconSpace) {
-            {
-                Box(
-                    modifier = Modifier.size(34.dp).clip(CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (leadingIcon != null) {
-                        Image(leadingIcon, contentDescription = null, modifier = Modifier.fillMaxSize())
-                    }
-                }
-            }
-        } else null
-        MaterialSettingsListItem(
-            title = title,
-            subtitle = subtitle,
-            scale = scale,
-            enabled = enabled,
-            modifier = Modifier.toggleable(
-                value = checked,
-                enabled = enabled,
-                role = androidx.compose.ui.semantics.Role.Switch,
-                onValueChange = onToggle,
-            ),
-            leading = leading,
-            trailing = {
-                // A single toggleable parent owns input and accessibility, including
-                // indicator-only rows; the visual switch must not toggle twice.
-                FlulySwitchIndicator(
-                    checked = checked,
-                    enabled = enabled,
-                )
-            },
-        )
-        return
-    }
+
     val horizontalPadding = flulyRowHorizontalPadding(launcherStyle, rowHeight = 56.dp)
-    if (launcherStyle.uiStyle == UiStyle.MIUIX) {
         // The hidden-app page can compose a new row on nearly every fling frame.
-        // Keep this common MIUIX switch row to one clickable node and one small
-        // animated layer instead of nesting Card -> Row -> independently clickable
-        // Switch (four animation states and two pointer-input chains per app).
-        val interactionSource = remember { MutableInteractionSource() }
-        val pressed by interactionSource.collectIsPressedAsState()
-        val rowShape = launcherStyle.flulyGroupShape(groupPosition, RoundElementRole.CAPSULE)
-        val rowBackground = if (pressed) launcherStyle.pressedCardColor else launcherStyle.cardColor
-        if (groupPosition.needsDivider) {
-            // 组内非末行：分隔线要画在**卡内**，所以背景上移到外层 Column，行本身只留
-            // 点击与内边距。多这一层只发生在成组的设置页上；上面那条 fling 路径
-            // （隐藏应用页，永远是 Single）走的还是原来的单节点结构。
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .chordScaled(scale, enabled)
-                    .clip(rowShape)
-                    .background(rowBackground),
-            ) {
-                MiuixSwitchRowBody(
-                    modifier = Modifier,
-                    title = title,
-                    subtitle = subtitle,
-                    enabled = enabled,
-                    checked = checked,
-                    onToggle = onToggle,
-                    leadingIcon = leadingIcon,
-                    reserveLeadingIconSpace = reserveLeadingIconSpace,
-                    horizontalPadding = horizontalPadding,
-                    interactionSource = interactionSource,
-                    pressed = pressed,
-                    indicatorOnly = indicatorOnly,
-                )
-                FlulyGroupDivider(groupPosition)
-            }
-        } else {
+    // Keep this common MIUIX switch row to one clickable node and one small
+    // animated layer instead of nesting Card -> Row -> independently clickable
+    // Switch (four animation states and two pointer-input chains per app).
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val rowShape = launcherStyle.flulyGroupShape(groupPosition, RoundElementRole.CAPSULE)
+    val rowBackground = if (pressed) launcherStyle.pressedCardColor else launcherStyle.cardColor
+    if (groupPosition.needsDivider) {
+        // 组内非末行：分隔线要画在**卡内**，所以背景上移到外层 Column，行本身只留
+        // 点击与内边距。多这一层只发生在成组的设置页上；上面那条 fling 路径
+        // （隐藏应用页，永远是 Single）走的还是原来的单节点结构。
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .chordScaled(scale, enabled)
+                .clip(rowShape)
+                .background(rowBackground),
+        ) {
             MiuixSwitchRowBody(
-                modifier = Modifier
-                    .chordScaled(scale, enabled)
-                    .background(color = rowBackground, shape = rowShape),
+                modifier = Modifier,
                 title = title,
                 subtitle = subtitle,
                 enabled = enabled,
@@ -295,87 +163,25 @@ internal fun SettingsSwitchRow(
                 pressed = pressed,
                 indicatorOnly = indicatorOnly,
             )
+            FlulyGroupDivider(groupPosition)
         }
-        return
-    }
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressedScale = animateFloatAsState(
-        if (pressed) 0.958f else 1f,
-        animationSpec = launcherStyle.pressScaleSpec,
-        label = "switch_row_scale"
-    )
-    val switchRowShape = launcherStyle.roundAwareCompactShape(RoundElementRole.CAPSULE)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale * pressedScale.value
-                scaleY = scale * pressedScale.value
-                alpha = if (enabled) scale.coerceIn(0.55f, 1f) else 0.5f
-            }
-            .clip(switchRowShape)
-            .background(if (pressed) launcherStyle.pressedCardColor else launcherStyle.cardColor)
-            .border(1.dp, launcherStyle.outlineColor, switchRowShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                onClick = { onToggle(!checked) }
-            )
-            .padding(horizontal = horizontalPadding, vertical = 14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                // **weight 而不是 fillMaxWidth(0.82f)**：定分数把开关挤到只剩 18% 行宽，
-                // 而 AW 档的轨道是 64dp —— 窄屏上 18% 装不下，`Modifier.width(64.dp)`
-                // 被上游约束夹小，轨道画短了、滑块反而溢出来。那就是老师看到的
-                // 「开关右边显示不完全」。weight 让文字吃掉**剩下**的空间，
-                // 尾部控件永远拿自己的自然宽度。
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (leadingIcon != null || reserveLeadingIconSpace) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(
-                                launcherStyle.titleColor.copy(
-                                    alpha = if (leadingIcon != null) 0f else 0.05f,
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (leadingIcon != null) {
-                            Image(
-                                bitmap = leadingIcon,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
-                Column {
-                    Text(title, color = launcherStyle.titleColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(subtitle, color = launcherStyle.secondaryTextColor, fontSize = 12.sp)
-                }
-            }
-            if (indicatorOnly) {
-                FlulySwitchIndicator(checked = checked, enabled = enabled, pressed = pressed)
-            } else {
-                FlulySwitch(checked = checked, onCheckedChange = onToggle, enabled = enabled)
-            }
-        }
+    } else {
+        MiuixSwitchRowBody(
+            modifier = Modifier
+                .chordScaled(scale, enabled)
+                .background(color = rowBackground, shape = rowShape),
+            title = title,
+            subtitle = subtitle,
+            enabled = enabled,
+            checked = checked,
+            onToggle = onToggle,
+            leadingIcon = leadingIcon,
+            reserveLeadingIconSpace = reserveLeadingIconSpace,
+            horizontalPadding = horizontalPadding,
+            interactionSource = interactionSource,
+            pressed = pressed,
+            indicatorOnly = indicatorOnly,
+        )
     }
 }
 
@@ -518,178 +324,57 @@ internal fun SettingsSliderRow(
     )
     var localValue by remember(title) { mutableFloatStateOf(value) }
     LaunchedEffect(value) { localValue = value }
-    if (launcherStyle.uiStyle == UiStyle.MIUIX) {
         // MIUIX：设置行显示标题与当前值，下面接胶囊滑块（FlulySlider 分发到 miuix 真组件）。
-        MiuixSettingsCard(
-            modifier = Modifier.chordScaled(scale, enabled),
-            roundRole = RoundElementRole.CAPSULE,
-            groupPosition = groupPosition,
-        ) {
-            MiuixSettingsRow(
-                title = title,
-                subtitle = localValueText?.invoke(localValue) ?: valueText,
-                enabled = enabled
-            )
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = trackPadding)
-                    .padding(bottom = MIUIX_SLIDER_TRACK_BOTTOM_GAP)
-            ) {
-                FlulySlider(
-                    value = localValue,
-                    onValueChange = {
-                        localValue = it
-                        onValueChange(it)
-                    },
-                    valueRange = range,
-                    steps = steps,
-                    enabled = enabled,
-                    onValueChangeFinished = {
-                        onValueChangeFinished?.invoke(localValue)
-                    }
-                )
-            }
-            if (!supportingText.isNullOrBlank()) {
-                Text(
-                    text = supportingText,
-                    color = launcherStyle.secondaryTextColor,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(
-                        start = trackPadding,
-                        end = trackPadding,
-                        bottom = 12.dp,
-                    ),
-                )
-            }
-            footer?.let { content ->
-                Box(
-                    modifier = Modifier.padding(
-                        start = trackPadding,
-                        end = trackPadding,
-                        bottom = 12.dp,
-                    ),
-                ) {
-                    content()
-                }
-            }
-        }
-        return
-    }
-    val sliderShape = launcherStyle.roundAwareCompactShape(RoundElementRole.CAPSULE)
-    // 通用档（APPLE / MD3）：整块自己画卡片，所以外层内边距按上部文字带给，
-    // 轨道再单独补上它那条带比文字带多吃的那一截。
-    val genericTextPadding = flulyRowHorizontalPadding(
-        launcherStyle,
-        rowHeight = GENERIC_SLIDER_ROW_HEIGHT,
-        contentBand = GENERIC_SLIDER_VERTICAL_PADDING to GENERIC_SLIDER_TEXT_BAND_BOTTOM,
-    )
-    val genericTrackPadding = flulyRowHorizontalPadding(
-        launcherStyle,
-        rowHeight = GENERIC_SLIDER_ROW_HEIGHT,
-        contentBand = GENERIC_SLIDER_TRACK_BAND_TOP to
-            (GENERIC_SLIDER_ROW_HEIGHT - GENERIC_SLIDER_VERTICAL_PADDING),
-    )
-    val genericTrackExtraPadding = (genericTrackPadding - genericTextPadding)
-        .coerceAtLeast(0.dp)
-    if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-        androidx.compose.material3.Surface(
-            modifier = Modifier.fillMaxWidth().chordScaled(scale, enabled),
-            shape = sliderShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = genericTextPadding,
-                    vertical = GENERIC_SLIDER_VERTICAL_PADDING,
-                ),
-            ) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    localValueText?.invoke(localValue) ?: valueText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(8.dp))
-                FlulySlider(
-                    value = localValue,
-                    onValueChange = {
-                        localValue = it
-                        onValueChange(it)
-                    },
-                    onValueChangeFinished = { onValueChangeFinished?.invoke(localValue) },
-                    valueRange = range,
-                    steps = steps,
-                    enabled = enabled,
-                    modifier = Modifier.padding(horizontal = genericTrackExtraPadding),
-                )
-                if (!supportingText.isNullOrBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = supportingText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = genericTrackExtraPadding),
-                    )
-                }
-                footer?.let { content ->
-                    Spacer(Modifier.height(8.dp))
-                    Box(Modifier.padding(horizontal = genericTrackExtraPadding)) { content() }
-                }
-            }
-        }
-        return
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                alpha = if (enabled) scale.coerceIn(0.55f, 1f) else 0.5f
-            }
-            .clip(sliderShape)
-            .background(launcherStyle.cardColor)
-            .border(1.dp, launcherStyle.outlineColor, sliderShape)
-            .padding(
-                horizontal = genericTextPadding,
-                vertical = GENERIC_SLIDER_VERTICAL_PADDING,
-            )
+    MiuixSettingsCard(
+        modifier = Modifier.chordScaled(scale, enabled),
+        roundRole = RoundElementRole.CAPSULE,
+        groupPosition = groupPosition,
     ) {
-        Column {
-            Text(title, color = launcherStyle.titleColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(localValueText?.invoke(localValue) ?: valueText, color = launcherStyle.secondaryTextColor, fontSize = 12.sp)
-            Spacer(modifier = Modifier.height(8.dp))
+        MiuixSettingsRow(
+            title = title,
+            subtitle = localValueText?.invoke(localValue) ?: valueText,
+            enabled = enabled
+        )
+        Box(
+            modifier = Modifier
+                .padding(horizontal = trackPadding)
+                .padding(bottom = MIUIX_SLIDER_TRACK_BOTTOM_GAP)
+        ) {
             FlulySlider(
                 value = localValue,
                 onValueChange = {
                     localValue = it
                     onValueChange(it)
                 },
-                onValueChangeFinished = {
-                    onValueChangeFinished?.invoke(localValue)
-                },
                 valueRange = range,
                 steps = steps,
                 enabled = enabled,
-                modifier = Modifier.padding(horizontal = genericTrackExtraPadding),
-            )
-            if (!supportingText.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = supportingText,
-                    color = launcherStyle.secondaryTextColor,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(horizontal = genericTrackExtraPadding),
-                )
-            }
-            footer?.let { content ->
-                Spacer(modifier = Modifier.height(8.dp))
-                Box(modifier = Modifier.padding(horizontal = genericTrackExtraPadding)) {
-                    content()
+                onValueChangeFinished = {
+                    onValueChangeFinished?.invoke(localValue)
                 }
+            )
+        }
+        if (!supportingText.isNullOrBlank()) {
+            Text(
+                text = supportingText,
+                color = launcherStyle.secondaryTextColor,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(
+                    start = trackPadding,
+                    end = trackPadding,
+                    bottom = 12.dp,
+                ),
+            )
+        }
+        footer?.let { content ->
+            Box(
+                modifier = Modifier.padding(
+                    start = trackPadding,
+                    end = trackPadding,
+                    bottom = 12.dp,
+                ),
+            ) {
+                content()
             }
         }
     }
@@ -707,120 +392,39 @@ internal fun ActionCard(
     groupPosition: FlulyGroupPosition = FlulyGroupPosition.Single,
 ) {
     val launcherStyle = LauncherTheme.style
-    if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-        val materialPressedState = rememberPressedState()
-        val materialPressed by materialPressedState
-        // Keep the custom long-press timeout (including the import easter egg).
-        // Standard clicks use Material ripple/semantics; timed long presses retain
-        // their original gesture arbitration and use a tonal state layer instead.
-        val actionModifier = if (onLongPress == null) {
-            Modifier.clickable(onClick = onClick)
-        } else {
-            Modifier
-                .background(
-                    if (materialPressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                    else Color.Transparent,
-                )
-                .semantics {
-                    onClick { onClick(); true }
-                    onLongClick { onLongPress(); true }
-                }
-                .instantPressGesture(
-                    materialPressedState,
-                    onLongPress = onLongPress,
-                    longPressDurationMs = longPressDurationMs,
-                    onClick = onClick,
-                )
-        }
-        MaterialSettingsListItem(
-            title = title,
-            subtitle = subtitle,
-            scale = scale,
-            headlineColor = MaterialTheme.colorScheme.primary,
-            modifier = actionModifier,
-            trailing = icon,
-        )
-        return
-    }
+
     val horizontalPadding = flulyRowHorizontalPadding(launcherStyle, rowHeight = 56.dp)
     val pressedState = rememberPressedState()
     val pressed by pressedState
-    if (launcherStyle.uiStyle == UiStyle.MIUIX) {
         // MIUIX：动作行走强调色标题；保留长按支持（导入表盘彩蛋）。
-        MiuixSettingsCard(
-            modifier = Modifier.chordScaled(scale),
-            roundRole = RoundElementRole.CAPSULE,
-            groupPosition = groupPosition,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 56.dp)
-                    .background(if (pressed) launcherStyle.pressedCardColor else Color.Transparent)
-                    .instantPressGesture(
-                        pressedState,
-                        onLongPress = onLongPress,
-                        longPressDurationMs = longPressDurationMs,
-                        onClick = onClick
-                    )
-                    .padding(horizontal = horizontalPadding, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 12.dp)
-                ) {
-                    Text(title, color = launcherStyle.accentColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    if (!subtitle.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(subtitle, color = launcherStyle.secondaryTextColor, fontSize = 12.sp)
-                    }
-                }
-                icon?.invoke()
-            }
-        }
-        return
-    }
-    val pressedScale = animateFloatAsState(
-        if (pressed) 0.96f else 1f,
-        animationSpec = launcherStyle.pressScaleSpec,
-        label = "action_card_scale"
-    )
-    val actionShape = launcherStyle.roundAwareCompactShape(RoundElementRole.CAPSULE)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale * pressedScale.value
-                scaleY = scale * pressedScale.value
-                alpha = scale.coerceIn(0.55f, 1f)
-            }
-            .clip(actionShape)
-            .background(if (pressed) launcherStyle.pressedCardColor else launcherStyle.cardColor)
-            .border(1.dp, launcherStyle.outlineColor, actionShape)
-            .instantPressGesture(
-                pressedState,
-                onLongPress = onLongPress,
-                longPressDurationMs = longPressDurationMs,
-                onClick = onClick
-            )
-            .padding(horizontal = horizontalPadding, vertical = 14.dp)
+    MiuixSettingsCard(
+        modifier = Modifier.chordScaled(scale),
+        roundRole = RoundElementRole.CAPSULE,
+        groupPosition = groupPosition,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 56.dp)
+                .background(if (pressed) launcherStyle.pressedCardColor else Color.Transparent)
+                .instantPressGesture(
+                    pressedState,
+                    onLongPress = onLongPress,
+                    longPressDurationMs = longPressDurationMs,
+                    onClick = onClick
+                )
+                .padding(horizontal = horizontalPadding, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.82f)
+                    .weight(1f)
                     .padding(end = 12.dp)
             ) {
                 Text(title, color = launcherStyle.accentColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(subtitle, color = launcherStyle.secondaryTextColor, fontSize = 12.sp)
                 }
             }

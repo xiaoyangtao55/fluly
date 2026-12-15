@@ -43,7 +43,7 @@ class StudioWatchEditorHost(private val context: Context) : WatchEditorHost {
 
     /** Studio 只有深色；编辑器里的取色与对比度按这一份走。 */
     private val themeModeState = MutableStateFlow(ThemeMode.DARK)
-    private val uiStyleState = MutableStateFlow(UiStyle.MATERIAL_3)
+    private val uiStyleState = MutableStateFlow(UiStyle.MIUIX)
     private val screenShapeState = MutableStateFlow(FlulyScreenShape.AUTO)
     private val uiScaleState = MutableStateFlow(100)
     private val rotaryHapticsState = MutableStateFlow(true)

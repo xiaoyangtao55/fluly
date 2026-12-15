@@ -81,7 +81,6 @@ import com.fluly.launcher.watchface.WatchFacePhotoCache
 import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.LauncherStyle
 import com.fluly.launcher.ui.theme.UiStyle
-import com.fluly.launcher.ui.theme.isMaterial
 import com.fluly.launcher.ui.anim.platformBlur
 import com.fluly.launcher.watchface.WatchClockColorMode
 import com.fluly.launcher.watchface.WatchClockPosition
@@ -248,7 +247,7 @@ fun WatchFaceLayer(
     photoPath: String? = null,
     videoPath: String? = null,
     isFaceVisible: Boolean = true,
-    uiStyle: UiStyle = UiStyle.APPLE_WATCH,
+    uiStyle: UiStyle = UiStyle.MIUIX,
     photoOptions: BuiltInWatchFaceOptions = BuiltInWatchFaceOptions(),
     videoOptions: BuiltInWatchFaceOptions = BuiltInWatchFaceOptions(),
     showChargingPowerText: Boolean = true,
@@ -294,7 +293,7 @@ fun BuiltInWatchFacePreview(
     watchFaceId: String,
     photoPath: String? = null,
     videoPath: String? = null,
-    uiStyle: UiStyle = UiStyle.APPLE_WATCH,
+    uiStyle: UiStyle = UiStyle.MIUIX,
     photoOptions: BuiltInWatchFaceOptions = BuiltInWatchFaceOptions(),
     videoOptions: BuiltInWatchFaceOptions = BuiltInWatchFaceOptions(),
     clockOverride: ClockSnapshot? = FIXED_PREVIEW_CLOCK,
@@ -426,20 +425,10 @@ private fun BuiltInWatchFaceSurface(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
-                            if (uiStyle.isMaterial) {
-                                Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFF1F3144),
-                                        Color(0xFF2E4965),
-                                        launcherStyle.screenBackground
-                                    )
-                                )
-                            } else {
-                                Brush.radialGradient(
-                                    colors = listOf(Color(0xFF16304A), Color(0xFF0B1322), Color.Black),
-                                    radius = 900f
-                                )
-                            }
+                            Brush.radialGradient(
+                                colors = listOf(Color(0xFF16304A), Color(0xFF0B1322), Color.Black),
+                                radius = 900f
+                            )
                         )
                 )
             }
@@ -525,18 +514,9 @@ private fun watchFaceScrimBrush(
     uiStyle: UiStyle,
     showBottomFade: Boolean
 ): Brush {
-    if (showBottomFade) {
-        return Brush.verticalGradient(
-            listOf(
-                if (uiStyle.isMaterial) launcherStyle.accentColor.copy(alpha = 0.10f) else Color.Transparent,
-                Color.Transparent,
-                Color.Transparent
-            )
-        )
-    }
     return Brush.verticalGradient(
         listOf(
-            if (uiStyle.isMaterial) launcherStyle.accentColor.copy(alpha = 0.10f) else Color.Transparent,
+            Color.Transparent,
             Color.Transparent,
             Color.Transparent
         )

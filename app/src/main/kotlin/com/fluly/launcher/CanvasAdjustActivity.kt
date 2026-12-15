@@ -449,7 +449,7 @@ private fun CanvasPresetCell(
         animationSpec = style.pressScaleSpec,
         label = "canvasPresetPress",
     )
-    val shape = if (style.uiStyle == UiStyle.MIUIX) style.rowShape else style.chipShape
+    val shape = style.rowShape
     Box(
         modifier = modifier
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
@@ -485,33 +485,13 @@ private fun CanvasSwitchRow(
     onToggle: (Boolean) -> Unit,
 ) {
     val style = LauncherTheme.style
-    if (style.uiStyle == UiStyle.MIUIX) {
         MiuixSettingsCard {
-            MiuixSettingsRow(
-                title = title,
-                subtitle = subtitle,
-                onClick = { onToggle(!checked) },
-                trailing = { FlulySwitch(checked = checked, onCheckedChange = onToggle) },
-            )
-        }
-        return
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(style.rowShape)
-            .background(style.cardColor)
-            .border(1.dp, style.outlineColor, style.rowShape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = style.titleColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(text = subtitle, color = style.secondaryTextColor, fontSize = 11.sp)
-        }
-        Spacer(modifier = Modifier.size(10.dp))
-        FlulySwitch(checked = checked, onCheckedChange = onToggle)
+        MiuixSettingsRow(
+            title = title,
+            subtitle = subtitle,
+            onClick = { onToggle(!checked) },
+            trailing = { FlulySwitch(checked = checked, onCheckedChange = onToggle) },
+        )
     }
 }
 
@@ -550,66 +530,31 @@ private fun CanvasSliderRow(
         )
     }
 
-    if (style.uiStyle == UiStyle.MIUIX) {
         MiuixSettingsCard {
-            // 数值放 trailing slot 而不是 subtitle：MiuixSettingsRow 是共享组件，
-            // 为「subtitle 可点」给它加一个参数会污染所有调用点，而它本来就有
-            // trailing 可以放任意 Composable。
-            MiuixSettingsRow(
-                title = title,
-                trailing = {
-                    Text(
-                        text = format(localValue),
-                        color = style.accentColor,
-                        fontSize = 13.sp,
-                        textDecoration = TextDecoration.Underline,
-                        modifier = Modifier.canvasValueClickable { showInput = true },
-                    )
-                },
-            )
-            Box(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp)) {
-                FlulySlider(
-                    value = localValue,
-                    onValueChange = { localValue = it; onPreview(it) },
-                    valueRange = range,
-                    steps = steps,
-                    onValueChangeFinished = { onCommit(localValue) },
+        // 数值放 trailing slot 而不是 subtitle：MiuixSettingsRow 是共享组件，
+        // 为「subtitle 可点」给它加一个参数会污染所有调用点，而它本来就有
+        // trailing 可以放任意 Composable。
+        MiuixSettingsRow(
+            title = title,
+            trailing = {
+                Text(
+                    text = format(localValue),
+                    color = style.accentColor,
+                    fontSize = 13.sp,
+                    textDecoration = TextDecoration.Underline,
+                    modifier = Modifier.canvasValueClickable { showInput = true },
                 )
-            }
-        }
-        return
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(style.rowShape)
-            .background(style.cardColor)
-            .border(1.dp, style.outlineColor, style.rowShape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = title,
-                color = style.titleColor,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = format(localValue),
-                color = style.accentColor,
-                fontSize = 12.sp,
-                textDecoration = TextDecoration.Underline,
-                modifier = Modifier.canvasValueClickable { showInput = true },
-            )
-        }
-        FlulySlider(
-            value = localValue,
-            onValueChange = { localValue = it; onPreview(it) },
-            valueRange = range,
-            steps = steps,
-            onValueChangeFinished = { onCommit(localValue) },
+            },
         )
+        Box(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp)) {
+            FlulySlider(
+                value = localValue,
+                onValueChange = { localValue = it; onPreview(it) },
+                valueRange = range,
+                steps = steps,
+                onValueChangeFinished = { onCommit(localValue) },
+            )
+        }
     }
 }
 
@@ -711,7 +656,7 @@ private fun CanvasActionButton(
         animationSpec = style.pressScaleSpec,
         label = "canvasActionPress",
     )
-    val shape = if (style.uiStyle == UiStyle.MIUIX) style.rowShape else style.chipShape
+    val shape = style.rowShape
     Box(
         modifier = modifier
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }

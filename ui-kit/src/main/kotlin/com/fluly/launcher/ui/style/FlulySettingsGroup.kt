@@ -320,8 +320,8 @@ fun FlulyGroupDivider(
  * 圆屏刻意不合并（老师定）：圆屏每行都吃鱼眼弦宽缩放，相邻两行的缩放比例本就不同，
  * 合并成一张卡只会让左右边缘出现错茬，还不如各自独立胶囊 —— 那也是圆屏本来的观感。
  */
-fun flulyGroupingEnabled(uiStyle: UiStyle, isRoundScreen: Boolean): Boolean =
-    uiStyle == UiStyle.MIUIX && !isRoundScreen
+@Suppress("UNUSED_PARAMETER")
+fun flulyGroupingEnabled(uiStyle: UiStyle, isRoundScreen: Boolean): Boolean = !isRoundScreen
 
 @Composable
 @ReadOnlyComposable

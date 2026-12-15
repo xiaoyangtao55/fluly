@@ -112,7 +112,7 @@ fun ListDrawerScreen(
     edgeSpacingCompressionEnabled: Boolean = true,
     iconShadowEnabled: Boolean = true,
     themeColor: Color = Color(0xFF7BE8FF),
-    uiStyle: UiStyle = UiStyle.APPLE_WATCH,
+    uiStyle: UiStyle = UiStyle.MIUIX,
     darkMode: Boolean = true,
     iconSize: Dp = 48.dp,
     topFadeRangeDp: Int = 56,
@@ -175,13 +175,12 @@ fun ListDrawerScreen(
     }
     val overscrollLimitPx = with(density) { configuration.screenHeightDp.dp.toPx() / 2f }
     val topReturnThresholdPx = with(density) { 72.dp.toPx() }
-    val listPaletteStyle = if (uiStyle == UiStyle.MATERIAL_3) UiStyle.APPLE_WATCH else uiStyle
-    val appPalette = appListPalette(themeColor, darkMode, listPaletteStyle, useWatchFaceColors)
+    val appPalette = appListPalette(themeColor, darkMode, uiStyle, useWatchFaceColors)
     val rowShape = RoundedCornerShape(18.dp)
     val listRowTextColor = appPalette.text
     val entryVisuals = appListEntryVisuals(
         progress = entryProgress,
-        motion = appListEntryMotionForStyle(uiStyle == UiStyle.APPLE_WATCH),
+        motion = appListEntryMotionForStyle(appleWatchStyle = false),
     )
     val appListScale = appListScalePercent.coerceIn(50, 200) / 100f
     val scaledIconSize = (iconSize * appListScale).coerceIn(24.dp, 128.dp)
@@ -790,11 +789,7 @@ fun ListDrawerScreen(
                         label = "list_press_overlay"
                     )
                     val iconPressedOverlay = pressedOverlay.takeIf { it > 0f } ?: 0f
-                    val listIconShape = if (uiStyle == UiStyle.APPLE_WATCH) {
-                        CircleShape
-                    } else {
-                        RoundedCornerShape((14.dp * appListScale).coerceIn(10.dp, 24.dp))
-                    }
+                    val listIconShape = RoundedCornerShape((14.dp * appListScale).coerceIn(10.dp, 24.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -913,7 +908,7 @@ fun ListDrawerScreen(
                     Box(
                         modifier = Modifier
                             .size(scaledIconSize)
-                            .clip(if (uiStyle == UiStyle.APPLE_WATCH) CircleShape else RoundedCornerShape((14.dp * appListScale).coerceIn(10.dp, 24.dp)))
+                            .clip(RoundedCornerShape((14.dp * appListScale).coerceIn(10.dp, 24.dp)))
                     ) {
                         Image(
                             bitmap = draggedApp.iconForDisplay(

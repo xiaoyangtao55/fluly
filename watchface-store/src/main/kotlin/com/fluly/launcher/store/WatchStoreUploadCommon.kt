@@ -35,7 +35,6 @@ import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.style.FlulyButton
 import com.fluly.launcher.ui.style.FlulyLoadingIndicator
 import com.fluly.launcher.ui.style.FlulyExpressiveButtonGroup
-import com.fluly.launcher.ui.style.useMaterial3ExpressiveComponents
 import com.fluly.launcher.ui.style.FlulyTextField
 import com.fluly.launcher.watchface.store.HttpWatchStoreApi
 import com.fluly.launcher.watchface.store.WatchStoreAuthSession
@@ -429,81 +428,41 @@ internal fun WatchStoreLoginSection(
                 } else {
                     WatchStoreAuthAction.LOGIN
                 }
-                if (useMaterial3ExpressiveComponents(style.uiStyle)) {
-                    FlulyExpressiveButtonGroup(modifier = Modifier.fillMaxWidth()) {
-                        FlulyButton(
-                            onClick = if (isRegister) onRegister else onLogin,
-                            enabled = enabled,
-                        ) {
-                            if (loadingAction == expectedAction) {
-                                FlulyLoadingIndicator(size = 17.dp)
-                                Spacer(Modifier.width(6.dp))
-                            }
-                            Text(
-                                stringResource(
-                                    if (isRegister) R.string.watch_store_register else R.string.watch_store_login,
-                                ),
-                            )
-                        }
-                        if (registrationEnabled) {
-                            TextButton(
-                                onClick = {
-                                    onAuthPageChange(
-                                        if (isRegister) WatchStoreAuthPage.LOGIN else WatchStoreAuthPage.REGISTER,
-                                    )
-                                },
-                                enabled = enabled,
-                            ) {
-                                Text(
-                                    stringResource(
-                                        if (isRegister) {
-                                            R.string.watch_store_back_to_login
-                                        } else {
-                                            R.string.watch_store_go_to_register
-                                        },
-                                    ),
-                                    color = style.accentColor,
-                                )
-                            }
-                        }
+                FlulyButton(
+                    onClick = if (isRegister) onRegister else onLogin,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (loadingAction == expectedAction) {
+                        FlulyLoadingIndicator(size = 17.dp)
+                        Spacer(Modifier.width(6.dp))
                     }
-                } else {
-                    FlulyButton(
-                        onClick = if (isRegister) onRegister else onLogin,
+                    Text(
+                        stringResource(
+                            if (isRegister) R.string.watch_store_register else R.string.watch_store_login,
+                        ),
+                    )
+                }
+                if (registrationEnabled) {
+                    TextButton(
+                        onClick = {
+                            onAuthPageChange(
+                                if (isRegister) WatchStoreAuthPage.LOGIN else WatchStoreAuthPage.REGISTER,
+                            )
+                        },
                         enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) {
-                        if (loadingAction == expectedAction) {
-                            FlulyLoadingIndicator(size = 17.dp)
-                            Spacer(Modifier.width(6.dp))
-                        }
                         Text(
                             stringResource(
-                                if (isRegister) R.string.watch_store_register else R.string.watch_store_login,
+                                if (isRegister) {
+                                    R.string.watch_store_back_to_login
+                                } else {
+                                    R.string.watch_store_go_to_register
+                                },
                             ),
+                            color = style.accentColor,
                         )
-                    }
-                    if (registrationEnabled) {
-                        TextButton(
-                            onClick = {
-                                onAuthPageChange(
-                                    if (isRegister) WatchStoreAuthPage.LOGIN else WatchStoreAuthPage.REGISTER,
-                                )
-                            },
-                            enabled = enabled,
-                            modifier = Modifier.align(Alignment.CenterHorizontally),
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (isRegister) {
-                                        R.string.watch_store_back_to_login
-                                    } else {
-                                        R.string.watch_store_go_to_register
-                                    },
-                                ),
-                                color = style.accentColor,
-                            )
-                        }
                     }
                 }
             }

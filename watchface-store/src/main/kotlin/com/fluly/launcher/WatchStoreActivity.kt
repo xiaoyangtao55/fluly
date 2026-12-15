@@ -2395,14 +2395,7 @@ private fun StoreOverflowItem(
  * 这里按 [STORE_CARD_MAX_RADIUS] 收一道，与 J1 给胶囊设半径上限是同一条思路：
  * **形状语言按元素尺度分档，而不是全局一个值**。另两档（26dp / 18dp）本来就没超，取值不变。
  */
-private fun storeCardShape(style: LauncherStyle): Shape =
-    if (style.uiStyle == UiStyle.MATERIAL_3) {
-        RoundedCornerShape(STORE_CARD_MAX_RADIUS)
-    } else {
-        style.cardShape
-    }
-
-private val STORE_CARD_MAX_RADIUS = 20.dp
+private fun storeCardShape(style: LauncherStyle): Shape = style.cardShape
 
 /**
  * 圆屏上长表单的上下留白。

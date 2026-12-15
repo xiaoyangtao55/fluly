@@ -66,7 +66,7 @@ private val BUILT_IN_WATCHFACE_IDS = setOf(
 fun WatchFaceStaticPreview(
     descriptor: WatchFaceDescriptor,
     modifier: Modifier,
-    uiStyle: UiStyle = UiStyle.APPLE_WATCH,
+    uiStyle: UiStyle = UiStyle.MIUIX,
     builtInPhotoPath: String? = null,
     builtInVideoPath: String? = null,
     photoOptions: BuiltInWatchFaceOptions = BuiltInWatchFaceOptions(),
@@ -132,7 +132,7 @@ fun WatchFaceSettingCard(
     descriptor: WatchFaceDescriptor,
     selected: Boolean,
     scale: Float,
-    uiStyle: UiStyle = UiStyle.APPLE_WATCH,
+    uiStyle: UiStyle = UiStyle.MIUIX,
     builtInPhotoPath: String? = null,
     builtInVideoPath: String? = null,
     photoOptions: BuiltInWatchFaceOptions = BuiltInWatchFaceOptions(),

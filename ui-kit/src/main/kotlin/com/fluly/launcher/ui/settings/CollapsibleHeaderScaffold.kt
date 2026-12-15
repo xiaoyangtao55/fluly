@@ -183,7 +183,7 @@ fun CollapsibleHeaderScaffold(
                             scaleX = backVisualScale * backTouchScale
                             scaleY = backVisualScale * backTouchScale
                         }
-                        .clip(if (style.uiStyle == UiStyle.APPLE_WATCH) CircleShape else style.smallControlShape)
+                        .clip(style.smallControlShape)
                         .background(style.topBarChipColor),
                     contentAlignment = Alignment.Center,
                 ) {

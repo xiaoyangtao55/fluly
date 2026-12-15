@@ -209,110 +209,10 @@ data class LauncherStyle(
     val tertiaryTextColor: Color = Color(0xFF888888),
 ) {
     /** Compact rectangular controls retain corners even inside a 42dp icon target. */
-    val smallControlShape: Shape = when (uiStyle) {
-        UiStyle.APPLE_WATCH -> RoundedCornerShape(14.dp)
-        UiStyle.MATERIAL_3 -> RoundedCornerShape(12.dp)
-        UiStyle.MIUIX -> RoundedCornerShape(10.dp)
-    }
+    val smallControlShape: Shape = RoundedCornerShape(10.dp)
 }
 
 private val LocalLauncherStyle = compositionLocalOf { miuixLauncherStyle(darkMode = true) }
-
-val UiStyle.isMaterial: Boolean
-    get() = this == UiStyle.MATERIAL_3
-
-val UiStyle.isMiuix: Boolean
-    get() = this == UiStyle.MIUIX
-
-/**
- * APPLE_WATCH 档配色。
- *
- * ## 老师报的「配色很诡异」，问题出在三处
- *
- * 1. **强调色是青色**（`ActiveCyan`）。Apple 的系统强调是蓝（`systemBlue`），青色是
- *    Fluly 自己的旧配色，摆在一套照 watchOS 做的形状语言里就是不搭。
- * 2. **浅色档的几个令牌是深色档的值**：`outlineColor` 在浅色下仍是**白色 8%**（画在白卡上
- *    等于没有分隔线），`secondaryTextColor` 两档共用一个浅灰（浅色底下几乎读不出来），
- *    `appListPressedOverlay` 也是白色。这不是审美问题，是漏改。
- * 3. **卡片是半透明白**（`0x1FFFFFFF`）。iOS 的分组列表卡片是**不透明**的
- *    （深色 `secondarySystemBackground`、浅色纯白），半透明叠在渐变遮罩上会脏。
- *
- * 所以这一档换成 iOS / watchOS 的系统色：蓝 `#0A84FF`/`#007AFF`、开关绿
- * `#30D158`/`#34C759`、深色卡片 `#1C1C1E`、浅色卡片纯白、分组底 `#F2F2F7`。
- *
- * `appListBaseColor` **刻意仍用半透明**：应用列表的图标底衬要能透出背景图（K 那批背景
- * 功能就靠它），换成不透明会把自定义背景整片盖掉。
- */
-fun appleWatchLauncherStyle(darkMode: Boolean): LauncherStyle {
-    // 卡片：iOS 分组列表的表面色，两档都不透明。
-    val card = if (darkMode) Color(0xFF1C1C1E) else Color.White
-    // 图标底衬仍是半透明 —— 要透出应用列表背景图。
-    val listBase = if (darkMode) Color(0x1FFFFFFF) else Color(0x14000000)
-    val accent = if (darkMode) Color(0xFF0A84FF) else Color(0xFF007AFF)
-    val secondaryText = if (darkMode) Color(0x99EBEBF5) else Color(0x993C3C43)
-    return LauncherStyle(
-        uiStyle = UiStyle.APPLE_WATCH,
-        // watchOS 是纯黑底（OLED 上卡片边界自己就出来了）；浅色取 iOS 分组背景。
-        screenBackground = if (darkMode) Color.Black else Color(0xFFF2F2F7),
-        screenScrim = Brush.verticalGradient(
-            listOf(
-                Color.Black.copy(alpha = if (darkMode) 0.0f else 0.04f),
-                Color.Transparent,
-                Color.Black.copy(alpha = if (darkMode) 0.34f else 0.08f)
-            )
-        ),
-        cardColor = card,
-        pressedCardColor = if (darkMode) Color(0xFF2C2C2E) else Color(0xFFE5E5EA),
-        selectedCardColor = accent.copy(alpha = if (darkMode) 0.22f else 0.14f),
-        // 浅色档必须用**黑**做分隔线：原来两档都是白色，浅色下画在白卡上等于没画。
-        outlineColor = if (darkMode) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.10f),
-        titleColor = if (darkMode) Color.White else Color(0xFF101216),
-        bodyColor = if (darkMode) Color.White else Color(0xFF101216),
-        secondaryTextColor = secondaryText,
-        accentColor = accent,
-        positiveColor = if (darkMode) Color(0xFF30D158) else Color(0xFF34C759),
-        topBarChipColor = if (darkMode) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
-        topBarTextColor = if (darkMode) Color.White else Color(0xFF16181D),
-        appListBaseColor = listBase,
-        appListFadeColor = Color.Black.copy(alpha = if (darkMode) 0.72f else 0.08f),
-        appListPressedOverlay = if (darkMode) {
-            Color.White.copy(alpha = 0.08f)
-        } else {
-            Color.Black.copy(alpha = 0.06f)
-        },
-        // 26dp 与通知卡对齐（原 24dp），panel 30dp 用于媒体卡等大块表面。
-        cardShape = RoundedCornerShape(26.dp),
-        compactShape = RoundedCornerShape(18.dp),
-        bubbleShape = CircleShape,
-        chipShape = CircleShape,
-        rowShape = RoundedCornerShape(18.dp),
-        panelShape = RoundedCornerShape(30.dp),
-        glass = flulyGlassTokens(darkMode),
-        glassThick = flulyGlassTokens(darkMode, GlassTier.Thick),
-        watchFaceOverlayStrength = 1f,
-        faceSwitchEnterSpec = tween(durationMillis = 220, delayMillis = 70),
-        faceSwitchExitSpec = tween(durationMillis = 180),
-        pageMotionSpec = tween(durationMillis = 220),
-        launchMaskEnterSpec = tween(durationMillis = 140),
-        launchMaskExitSpec = tween(durationMillis = 180),
-        pressScaleSpec = spring(stiffness = 820f, dampingRatio = 0.74f),
-        switchThumbTravel = 22f,
-        // 三套里最接近真胶囊的一档：56dp 标准行取满 28dp 半高，就是 watchOS 的读法。
-        //
-        // 上限不是 null 而是 32dp —— 老师报的「带滑竿的胶囊撑到边缘 / 长文字把胶囊撑得很难看」
-        // 就出在这里。设置页那 10 处容器全部显式传 RoundElementRole.CAPSULE，那一档**跳过**
-        // RowCapsuleShape 的宽高比护栏直接取半高：100dp 高的滑块行拿到 50dp 半径（两端各一个
-        // 50dp 半圆，正好啃在滑轨上），两行文字撑到 76dp 的行拿到 38dp。
-        //
-        // 32dp 这个值让「标准单行仍是真胶囊、被内容撑高的行退成大圆角」同时成立，
-        // 而且半径有了上限之后**弧深不再随行高增长** —— 内边距可以继续按名义行高查表，
-        // 不必为长文字去做内在测量（那条路已经在表盘市场三点菜单上崩过一次）。
-        capsuleMaxRadius = 32.dp,
-        switchVisualScale = 1f,
-        switchTouchTarget = 48.dp,
-        loadingIndicatorSize = 28.dp,
-    )
-}
 
 /**
  * MIUIX（HyperOS 视觉语言）风格令牌。
@@ -402,29 +302,23 @@ private fun miuixStyleFromColors(
 }
 
 /**
- * 按风格选择令牌。未单独定义的档位回落 watchOS 档，保持与改动前一致。
- * MIUIX 档提供 [seedColor] 时按表盘主色取色，否则用 HyperOS 默认品牌蓝。
+ * 选择当前令牌。提供 [seedColor] 时按表盘主色取色，否则用 HyperOS 默认品牌蓝。
  */
 fun launcherStyleFor(
-    uiStyle: UiStyle,
     darkMode: Boolean,
     seedColor: Color? = null,
-): LauncherStyle = when (uiStyle) {
-    UiStyle.MIUIX -> if (seedColor != null) {
-        miuixLauncherStyleFromSeed(darkMode, seedColor)
-    } else {
-        miuixLauncherStyle(darkMode)
-    }
-    UiStyle.APPLE_WATCH, UiStyle.MATERIAL_3 -> appleWatchLauncherStyle(darkMode)
+): LauncherStyle = if (seedColor != null) {
+    miuixLauncherStyleFromSeed(darkMode, seedColor)
+} else {
+    miuixLauncherStyle(darkMode)
 }
 
 @Composable
 fun ProvideLauncherStyle(
-    uiStyle: UiStyle,
     darkMode: Boolean,
     content: @Composable () -> Unit
 ) {
-    val style = remember(uiStyle, darkMode) { launcherStyleFor(uiStyle, darkMode) }
+    val style = remember(darkMode) { launcherStyleFor(darkMode) }
     CompositionLocalProvider(LocalLauncherStyle provides style, content = content)
 }
 

@@ -539,23 +539,7 @@ private fun SettingsCollapsingHeader(
             .offset { androidx.compose.ui.unit.IntOffset(0, with(density) { currentTop.toPx() }.toInt()) }
             .padding(horizontal = horizontalSafeInset + leftSafeInset),
     ) {
-        if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-            androidx.compose.material3.IconButton(
-                onClick = onBack,
-                modifier = Modifier.align(Alignment.CenterStart).size(48.dp),
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.common_back),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = backVisualScale
-                        scaleY = backVisualScale
-                    },
-                )
-            }
-        } else {
-            Box(
+                    Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .size(48.dp)
@@ -586,7 +570,8 @@ private fun SettingsCollapsingHeader(
                 }
             }
 
-        }
+
+
 
         // 标题用「外层 Box 居中 + 内层 Text 自身宽度」两段测量：
         // headerInnerWidthPx 是去掉返回键占位后**可用的整行宽度**，
@@ -610,14 +595,10 @@ private fun SettingsCollapsingHeader(
         ) {
             Text(
                 text = title,
-                color = if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-                    MaterialTheme.colorScheme.onSurface
-                } else launcherStyle.accentColor,
-                style = if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-                    MaterialTheme.typography.titleLarge
-                } else MaterialTheme.typography.titleMedium,
+                color = launcherStyle.accentColor,
+                style = MaterialTheme.typography.titleMedium,
                 fontSize = 18.sp,
-                fontWeight = if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) FontWeight.Normal else FontWeight.Bold,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -641,16 +622,7 @@ private fun SettingsCollapsingHeader(
 @Composable
 private fun HeaderBackButton(onClick: () -> Unit) {
     val launcherStyle = LauncherTheme.style
-    if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-        androidx.compose.material3.IconButton(onClick = onClick) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.common_back),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        return
-    }
+
     val pressedState = rememberPressedState()
     val pressed by pressedState
     val scale = animateFloatAsState(if (pressed) 0.94f else 1f, label = "header_back_scale")
@@ -724,84 +696,27 @@ internal fun SettingsCategoryCard(
     groupPosition: FlulyGroupPosition = FlulyGroupPosition.Single,
 ) {
     val launcherStyle = LauncherTheme.style
-    if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-        MaterialSettingsListItem(
-            title = title,
-            subtitle = subtitle,
-            scale = scale,
-            modifier = Modifier.clickable(onClick = onClick),
-            trailing = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
-        )
-        return
-    }
+
     val horizontalPadding = if (com.fluly.launcher.ui.common.isFlulyScreenRound()) 24.dp else 18.dp
-    if (launcherStyle.uiStyle == UiStyle.MIUIX) {
         // MIUIX：成组大圆角卡片包一行设置行 + Forward 箭头。
-        MiuixSettingsCard(
-            modifier = Modifier.chordScaled(scale),
-            roundRole = RoundElementRole.CAPSULE,
-            groupPosition = groupPosition,
-        ) {
-            MiuixSettingsRow(
-                title = title,
-                subtitle = subtitle.takeIf { it.isNotBlank() },
-                onClick = onClick,
-                trailing = {
-                    Icon(
-                        imageVector = MiuixIcons.Forward,
-                        contentDescription = null,
-                        tint = launcherStyle.secondaryTextColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            )
-        }
-        return
-    }
-    val pressedState = rememberPressedState()
-    val pressed by pressedState
-    val pressedScale = animateFloatAsState(
-        if (pressed) 0.958f else 1f,
-        animationSpec = launcherStyle.pressScaleSpec,
-        label = "settings_category_scale"
-    )
-    val background = animateColorAsState(
-        if (pressed) launcherStyle.pressedCardColor else launcherStyle.cardColor,
-        label = "settings_category_bg"
-    )
-    // 另两档风格不做行合并（flulyGroupingEnabled 只对 MIUIX 为真），所以这里的
-    // groupPosition 必定是 Single，形状与改动前逐位相同。
-    val cardShape = launcherStyle.roundAwareCardShape(RoundElementRole.CAPSULE)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale * pressedScale.value
-                scaleY = scale * pressedScale.value
-                alpha = scale.coerceIn(0.55f, 1f)
-            }
-            .clip(cardShape)
-            .drawBehind { drawRect(background.value) }
-            .border(1.dp, launcherStyle.outlineColor, cardShape)
-            .instantPressGesture(pressedState, onClick = onClick)
-            .padding(horizontal = horizontalPadding, vertical = 18.dp)
+    MiuixSettingsCard(
+        modifier = Modifier.chordScaled(scale),
+        roundRole = RoundElementRole.CAPSULE,
+        groupPosition = groupPosition,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(0.84f)
-                    .padding(end = 12.dp)
-            ) {
-                Text(title, color = launcherStyle.titleColor, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(subtitle, color = launcherStyle.secondaryTextColor, fontSize = 13.sp)
+        MiuixSettingsRow(
+            title = title,
+            subtitle = subtitle.takeIf { it.isNotBlank() },
+            onClick = onClick,
+            trailing = {
+                Icon(
+                    imageVector = MiuixIcons.Forward,
+                    contentDescription = null,
+                    tint = launcherStyle.secondaryTextColor,
+                    modifier = Modifier.size(18.dp)
+                )
             }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = launcherStyle.accentColor)
-        }
+        )
     }
 }
 
@@ -818,43 +733,17 @@ internal fun SectionTitle(text: String, scale: Float) {
         scaleY = scale
         alpha = scale.coerceIn(0.55f, 1f)
     }
-    if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-        Text(
-            text = text,
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = if (roundScreen) TextAlign.Center else null,
-            modifier = Modifier
-                .then(if (roundScreen) Modifier.fillMaxWidth() else Modifier)
-                .padding(top = 8.dp, start = if (roundScreen) 0.dp else 16.dp, bottom = 4.dp)
-                .then(scaleModifier),
-        )
-        return
-    }
-    if (launcherStyle.uiStyle == UiStyle.MIUIX) {
+
         // MIUIX：组标题小灰字，对齐 MiuixSettingsCard 的 title 风格。
-        Text(
-            text = text,
-            color = launcherStyle.secondaryTextColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = if (roundScreen) TextAlign.Center else null,
-            modifier = Modifier
-                .then(if (roundScreen) Modifier.fillMaxWidth() else Modifier)
-                .padding(top = 8.dp, start = if (roundScreen) 0.dp else 14.dp)
-                .then(scaleModifier)
-        )
-        return
-    }
     Text(
         text = text,
         color = launcherStyle.secondaryTextColor,
-        fontSize = 13.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         textAlign = if (roundScreen) TextAlign.Center else null,
         modifier = Modifier
             .then(if (roundScreen) Modifier.fillMaxWidth() else Modifier)
-            .padding(top = 4.dp, start = if (roundScreen) 0.dp else 4.dp, bottom = 2.dp)
+            .padding(top = 8.dp, start = if (roundScreen) 0.dp else 14.dp)
             .then(scaleModifier)
     )
 }
@@ -920,18 +809,7 @@ internal fun Modifier.instantPressGesture(
 @Composable
 internal fun MessageCard(text: String, background: Color, onClick: () -> Unit) {
     val launcherStyle = LauncherTheme.style
-    if (launcherStyle.uiStyle == UiStyle.MATERIAL_3) {
-        androidx.compose.material3.Surface(
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ) {
-            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
-        }
-        return
-    }
+
     val pressedState = rememberPressedState()
     val pressed by pressedState
     val pressedScale = animateFloatAsState(

@@ -21,15 +21,13 @@ class AgentConversationRedesignContractTest {
     }
 
     @Test
-    fun `conversation chrome adapts to every launcher style`() {
+    fun `conversation chrome uses miuix metrics`() {
         val components = sourceOrEmpty("com/fluly/launcher/ui/editor/agent/AgentConversationComponents.kt")
 
         assertTrue(components.contains("AgentTopBar("))
         assertTrue(components.contains("AgentComposer("))
         assertTrue(components.contains("FlulyTextField("))
-        assertTrue(components.contains("UiStyle.APPLE_WATCH"))
-        assertTrue(components.contains("UiStyle.MATERIAL_3"))
-        assertTrue(components.contains("UiStyle.MIUIX"))
+        assertTrue(components.contains("AgentChromeMetrics(10.dp, 6.dp, 6.dp, 42.dp)"))
     }
 
     @Test

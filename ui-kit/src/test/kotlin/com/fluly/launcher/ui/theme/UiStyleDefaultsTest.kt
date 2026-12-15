@@ -19,13 +19,6 @@ class UiStyleDefaultsTest {
     }
 
     @Test
-    fun `watchOS capsule geometry remains unchanged across light and dark`() {
-        val dark = appleWatchLauncherStyle(true).capsuleMaxRadius!!
-        assertTrue(dark > 28.dp)
-        assertEquals(dark, appleWatchLauncherStyle(false).capsuleMaxRadius)
-    }
-
-    @Test
     fun `miuix tokens keep hyperOS colors shapes and motion`() {
         val dark = miuixLauncherStyle(true)
         val light = miuixLauncherStyle(false)
@@ -50,38 +43,21 @@ class UiStyleDefaultsTest {
         assertEquals(0.dp, dark.settingsGroupRowSpacing)
         assertEquals(0.99f, dark.settingsRowPressScale, 0.0001f)
         assertEquals(58.dp, dark.settingsRowMinHeight)
-        // watchOS 档沿用默认值，不能因新增令牌被悄悄改掉。
-        val apple = appleWatchLauncherStyle(true)
-        assertEquals(23.sp, apple.dialogTitleSize)
-        assertEquals(0.70f, apple.promptScrimAlpha, 0.0001f)
-        assertEquals(3.dp, apple.progressBarHeight)
-        assertTrue(!apple.progressFillUsesAccent)
-        assertEquals(10.dp, apple.settingsGroupRowSpacing)
-        assertEquals(0.975f, apple.settingsRowPressScale, 0.0001f)
-        assertEquals(76.dp, apple.settingsRowMinHeight)
+        assertEquals(0.8.dp, light.glass.borderWidth)
     }
 
     @Test
-    fun `launcherStyleFor dispatches explicitly requested styles`() {
-        assertEquals(UiStyle.MIUIX, launcherStyleFor(UiStyle.MIUIX, true).uiStyle)
-        assertEquals(UiStyle.APPLE_WATCH, launcherStyleFor(UiStyle.APPLE_WATCH, true).uiStyle)
-        assertEquals(
-            appleWatchLauncherStyle(false).accentColor,
-            launcherStyleFor(UiStyle.MATERIAL_3, false).accentColor,
-        )
+    fun `launcherStyleFor follows seed or falls back to brand blue`() {
         assertEquals(UiStyle.MIUIX, DEFAULT_UI_STYLE)
         assertEquals(
             miuixLauncherStyle(true).accentColor,
-            launcherStyleFor(DEFAULT_UI_STYLE, true).accentColor,
+            launcherStyleFor(true).accentColor,
         )
-        val seed = androidx.compose.ui.graphics.Color(0xFF00AA55)
+        val seed = Color(0xFF00AA55)
         assertEquals(
             miuixLauncherStyleFromSeed(true, seed).accentColor,
-            launcherStyleFor(UiStyle.MIUIX, true, seed).accentColor,
+            launcherStyleFor(true, seed).accentColor,
         )
-        assertEquals(
-            MiuixPalette.Blue500,
-            launcherStyleFor(UiStyle.MIUIX, true, seedColor = null).accentColor,
-        )
+        assertEquals(MiuixPalette.Blue500, launcherStyleFor(true, seedColor = null).accentColor)
     }
 }

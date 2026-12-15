@@ -3,19 +3,12 @@ package com.fluly.launcher.ui.style
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalHapticFeedback
-import kotlin.math.abs
 import com.fluly.launcher.motion.FlulyMotionProfile
 import com.fluly.launcher.motion.LocalFlulyMotionProfile
-import com.fluly.launcher.ui.common.flulyElasticNestedScroll
 import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.UiStyle
+
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -41,23 +34,14 @@ fun Modifier.flulyOverscroll(
     listState: LazyListState,
     motionProfile: FlulyMotionProfile = LocalFlulyMotionProfile.current,
     uiStyle: UiStyle = LauncherTheme.style.uiStyle,
-): Modifier = when (uiStyle) {
-    UiStyle.MIUIX -> this.overScrollVertical()
-    // 平台 stretch 是系统默认，不需要也不应该再叠一层自定义回弹。
-    UiStyle.MATERIAL_3 -> this
-    UiStyle.APPLE_WATCH -> this.flulyElasticNestedScroll(listState, motionProfile)
-}
+): Modifier = this.overScrollVertical()
 
 @Composable
 fun Modifier.flulyOverscroll(
     scrollState: ScrollState,
     motionProfile: FlulyMotionProfile = LocalFlulyMotionProfile.current,
     uiStyle: UiStyle = LauncherTheme.style.uiStyle,
-): Modifier = when (uiStyle) {
-    UiStyle.MIUIX -> this.overScrollVertical()
-    UiStyle.MATERIAL_3 -> this
-    UiStyle.APPLE_WATCH -> this.flulyElasticNestedScroll(scrollState, motionProfile)
-}
+): Modifier = this.overScrollVertical()
 
 /** 判定「还在推但已经推不动了」的阈值。1px 以下当抖动，不给反馈。 */
 private const val SCROLL_EDGE_EPSILON = 1f
@@ -80,31 +64,5 @@ private const val SCROLL_EDGE_EPSILON = 1f
 fun Modifier.flulyScrollEndHaptic(
     uiStyle: UiStyle = LauncherTheme.style.uiStyle,
 ): Modifier {
-    if (uiStyle == UiStyle.MIUIX) return this.scrollEndHaptic()
-    val haptics = LocalHapticFeedback.current
-    val feedback = FlulyHaptics.scrollEnd(uiStyle)
-    val connection = remember(haptics, feedback) {
-        object : NestedScrollConnection {
-            private var fired = false
-
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
-                when {
-                    abs(available.y) > SCROLL_EDGE_EPSILON -> {
-                        if (!fired) {
-                            fired = true
-                            haptics.performHapticFeedback(feedback)
-                        }
-                    }
-                    abs(consumed.y) > SCROLL_EDGE_EPSILON -> fired = false
-                }
-                // 只观察，不消费 —— 余量还要留给回弹那一层。
-                return Offset.Zero
-            }
-        }
-    }
-    return this.nestedScroll(connection)
+    return this.scrollEndHaptic()
 }

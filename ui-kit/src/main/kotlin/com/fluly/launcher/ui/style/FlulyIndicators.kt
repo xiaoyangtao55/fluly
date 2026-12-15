@@ -10,10 +10,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.fluly.launcher.ui.style.apple.AppleLoadingIndicator
-import com.fluly.launcher.ui.style.apple.AppleRefreshIndicator
-import com.fluly.launcher.ui.style.md3.Md3LoadingIndicator
-import com.fluly.launcher.ui.style.md3.Md3RefreshIndicator
 import com.fluly.launcher.ui.style.miuix.MiuixStyleLoadingIndicator
 import com.fluly.launcher.ui.style.miuix.MiuixStyleRefreshIndicator
 import com.fluly.launcher.ui.theme.LauncherTheme
@@ -31,21 +27,13 @@ enum class FlulyLoadingIndicatorUsage {
 internal const val FLULY_MIUIX_LOADING_VISUAL_SCALE = 1.0f
 internal const val FLULY_MIUIX_STORE_LOADING_VISUAL_SCALE = 1.0f
 internal const val FLULY_MIUIX_WATCH_FACE_LOADING_VISUAL_SCALE = 1.0f
-internal const val FLULY_MD3_LOADING_VISUAL_SCALE = 1.35f
 
+@Suppress("UNUSED_PARAMETER")
 internal fun flulyLoadingIndicatorVisualSize(
     size: Dp,
     uiStyle: UiStyle,
     usage: FlulyLoadingIndicatorUsage = FlulyLoadingIndicatorUsage.DEFAULT,
-): Dp = when (uiStyle) {
-    UiStyle.MIUIX -> size * when (usage) {
-        FlulyLoadingIndicatorUsage.WATCH_FACE_LOADING -> FLULY_MIUIX_WATCH_FACE_LOADING_VISUAL_SCALE
-        FlulyLoadingIndicatorUsage.WATCH_STORE -> FLULY_MIUIX_STORE_LOADING_VISUAL_SCALE
-        FlulyLoadingIndicatorUsage.DEFAULT -> FLULY_MIUIX_LOADING_VISUAL_SCALE
-    }
-    UiStyle.MATERIAL_3 -> size * FLULY_MD3_LOADING_VISUAL_SCALE
-    UiStyle.APPLE_WATCH -> size
-}
+): Dp = size
 
 /**
  * 加载指示器的风格分发。
@@ -55,9 +43,7 @@ internal fun flulyLoadingIndicatorVisualSize(
  * Each style owns its loading component so a Miuix indicator is not replaced
  * by a hand-drawn fallback or by another style's component.
  *
- * 分档之后：MIUIX 用 miuix 真组件、MD3 用 M3 的 `LoadingIndicator`（`MaterialShapes`
- * 形变）、Apple 用细环匀速弧（就是那份手搓实现，它本来就是 watchOS 的读法，搬到
- * Apple 档正合适）。
+ * 当前只保留 MIUIX 档：使用 miuix 库的真组件。
  *
  * @param size 名义边长。三套官方组件的固有留白不同，由这里换算成各自的视觉边长。
  */
@@ -69,13 +55,9 @@ fun FlulyLoadingIndicator(
     usage: FlulyLoadingIndicatorUsage = FlulyLoadingIndicatorUsage.DEFAULT,
 ) {
     val visualSize = flulyLoadingIndicatorVisualSize(size, uiStyle, usage)
-    // 加载是中性状态，不使用可操作项的强调色；三套风格统一走主题的官方次要灰。
+    // 加载是中性状态，不使用可操作项的强调色；统一走主题的官方次要灰。
     val color = LauncherTheme.style.secondaryTextColor
-    when (uiStyle) {
-        UiStyle.MIUIX -> MiuixStyleLoadingIndicator(modifier, visualSize, color)
-        UiStyle.MATERIAL_3 -> Md3LoadingIndicator(modifier, visualSize, color)
-        UiStyle.APPLE_WATCH -> AppleLoadingIndicator(modifier, visualSize, color)
-    }
+    MiuixStyleLoadingIndicator(modifier, visualSize, color)
 }
 
 /**
@@ -135,14 +117,5 @@ fun FlulyRefreshIndicator(
     modifier: Modifier = Modifier,
     uiStyle: UiStyle = LauncherTheme.style.uiStyle,
 ) {
-    when (uiStyle) {
-        UiStyle.MIUIX -> MiuixStyleRefreshIndicator(progress, refreshing, modifier)
-        UiStyle.MATERIAL_3 -> Md3RefreshIndicator(progress, refreshing, modifier)
-        UiStyle.APPLE_WATCH -> AppleRefreshIndicator(
-            progress = progress,
-            refreshing = refreshing,
-            modifier = modifier,
-            color = LauncherTheme.style.secondaryTextColor,
-        )
-    }
+    MiuixStyleRefreshIndicator(progress, refreshing, modifier)
 }

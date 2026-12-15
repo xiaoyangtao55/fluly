@@ -118,7 +118,7 @@ fun HoneycombScreen(
     edgeSpacingCompressionEnabled: Boolean = true,
     iconShadowEnabled: Boolean = true,
     themeColor: Color = Color(0xFF7BE8FF),
-    uiStyle: UiStyle = UiStyle.APPLE_WATCH,
+    uiStyle: UiStyle = UiStyle.MIUIX,
     darkMode: Boolean = true,
     narrowCols: Int = 4,
     topBlurRadiusDp: Float = 4f,
@@ -144,46 +144,7 @@ fun HoneycombScreen(
     onScrollToTop: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    if (uiStyle == UiStyle.MATERIAL_3) {
-        MaterialDenseGridScreen(
-            apps = apps,
-            blurEnabled = blurEnabled,
-            edgeBlurEnabled = edgeBlurEnabled && !suppressHeavyEffects,
-            iconShadowEnabled = iconShadowEnabled,
-            themeColor = themeColor,
-            darkMode = darkMode,
-            // 与原生网格同源：均匀网格的列数就是设置值，不再沿用蜂窝的 narrow+1。
-            columns = narrowCols.coerceIn(1, 6),
-            topBlurRadiusDp = topBlurRadiusDp,
-            bottomBlurRadiusDp = bottomBlurRadiusDp,
-            topFadeRangeDp = topFadeRangeDp,
-            bottomFadeRangeDp = bottomFadeRangeDp,
-            active = active,
-            leftSafeInsetPercent = leftSafeInsetPercent,
-            appListScalePercent = appListScalePercent,
-            entryProgress = entryProgress,
-            folderOpen = folderOpen,
-            allowFolderCreation = allowFolderCreation,
-            fisheyeEnabled = fisheyeEnabled,
-            fisheyeRangeRows = fisheyeRangeRows,
-            fisheyeStrengthPercent = fisheyeStrengthPercent,
-            materialHoneycombTopFisheyeEnabled = materialHoneycombTopFisheyeEnabled,
-            edgeSpacingCompressionEnabled = edgeSpacingCompressionEnabled,
-            useWatchFaceColors = useWatchFaceColors,
-            rotaryHapticsEnabled = rotaryHapticsEnabled,
-            onAppClick = onAppClick,
-            onReorder = onReorder,
-            onCreateFolder = onCreateFolder,
-            onLongClick = onLongClick,
-            onExcludeApp = onExcludeApp,
-            onRemoveShortcut = onRemoveShortcut,
-            onRenameFolder = onRenameFolder,
-            onDissolveFolder = onDissolveFolder,
-            onScrollToTop = onScrollToTop,
-            modifier = modifier
-        )
-        return
-    }
+
 
     val context = LocalContext.current
     val launcherStyle = LauncherTheme.style
@@ -253,7 +214,7 @@ fun HoneycombScreen(
         val bottomFadePx = with(density) { bottomFadeRangeDp.dp.toPx() }
         val entryVisuals = appListEntryVisuals(
             progress = entryProgress,
-            motion = appListEntryMotionForStyle(uiStyle == UiStyle.APPLE_WATCH),
+            motion = appListEntryMotionForStyle(appleWatchStyle = false),
         )
         val edgeFadesVisible = active || entryProgress > 0.001f
         val containerMaxWidth = maxWidth
@@ -1256,7 +1217,7 @@ private fun MaterialDenseGridScreen(
     val scope = rememberCoroutineScope()
     val rotaryHapticGate = remember { RotaryHapticGate() }
     val launcherStyle = LauncherTheme.style
-    val appPalette = appListPalette(themeColor, darkMode, UiStyle.MATERIAL_3, useWatchFaceColors)
+    val appPalette = appListPalette(themeColor, darkMode, UiStyle.MIUIX, useWatchFaceColors)
     val entryVisuals = appListEntryVisuals(
         progress = entryProgress,
         motion = appListEntryMotionForStyle(appleWatchStyle = false),

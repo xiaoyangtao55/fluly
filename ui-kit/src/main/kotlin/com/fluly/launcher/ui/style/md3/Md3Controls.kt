@@ -1,12 +1,8 @@
 package com.fluly.launcher.ui.style.md3
 
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.fluly.launcher.ui.style.FlulyHaptics
@@ -70,55 +66,6 @@ internal fun Md3SwitchIndicator(
         colors = SwitchDefaults.colors(
             checkedTrackColor = style.accentColor,
             checkedThumbColor = style.screenBackground,
-        ),
-    )
-}
-
-@Composable
-internal fun Md3Slider(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
-    steps: Int = 0,
-    enabled: Boolean = true,
-    onValueChangeFinished: (() -> Unit)? = null,
-) {
-    val style = LauncherTheme.style
-    val haptics = LocalHapticFeedback.current
-    val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
-    // 跨过一格才震一次。不记上一格的话，连续拖动会每帧都发一次触觉。
-    val lastTick = remember { mutableIntStateOf(Int.MIN_VALUE) }
-    Slider(
-        value = value,
-        onValueChange = { next ->
-            val fraction = ((next - valueRange.start) / span).coerceIn(0f, 1f)
-            val stepped = steps > 0
-            val index = if (stepped) {
-                Math.round(fraction * (steps + 1))
-            } else {
-                // 无刻度时只在两端给一次。
-                if (fraction <= 0f || fraction >= 1f) 1 else 0
-            }
-            if (index != lastTick.value) {
-                lastTick.value = index
-                if (stepped || index == 1) {
-                    haptics.performHapticFeedback(FlulyHaptics.sliderTick(style.uiStyle, stepped))
-                }
-            }
-            onValueChange(next)
-        },
-        onValueChangeFinished = {
-            haptics.performHapticFeedback(FlulyHaptics.sliderRelease(style.uiStyle))
-            onValueChangeFinished?.invoke()
-        },
-        valueRange = valueRange,
-        steps = steps,
-        enabled = enabled,
-        modifier = modifier,
-        colors = SliderDefaults.colors(
-            thumbColor = style.accentColor,
-            activeTrackColor = style.accentColor,
         ),
     )
 }

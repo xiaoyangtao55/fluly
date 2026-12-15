@@ -2,7 +2,6 @@ package com.fluly.launcher.ui.drawer
 
 import androidx.compose.ui.graphics.Color
 import com.fluly.launcher.ui.theme.UiStyle
-import com.fluly.launcher.ui.theme.isMaterial
 
 data class AppListPalette(
     val background: Color,
@@ -18,33 +17,15 @@ fun appListEntryMaskColor(darkMode: Boolean): Color =
 fun appListPalette(
     seed: Color,
     darkMode: Boolean,
+    @Suppress("UNUSED_PARAMETER")
     uiStyle: UiStyle,
     useWatchFaceColor: Boolean = true
 ): AppListPalette {
     if (!useWatchFaceColor) {
-        if (uiStyle.isMaterial) {
-            return if (darkMode) {
-                AppListPalette(
-                    background = Color.Black,
-                    item = Color(0xFF202A36).copy(alpha = 0.72f),
-                    itemPressedOverlay = Color(0xFFB8D7FF).copy(alpha = 0.18f),
-                    text = Color.White,
-                    fadeEdge = Color.Black
-                )
-            } else {
-                AppListPalette(
-                    background = Color.White,
-                    item = Color(0xFFE6EEF8).copy(alpha = 0.86f),
-                    itemPressedOverlay = Color(0xFF5E7EA6).copy(alpha = 0.14f),
-                    text = Color(0xFF101010),
-                    fadeEdge = Color.White
-                )
-            }
-        }
         return if (darkMode) {
             AppListPalette(
                 background = Color.Black,
-                item = Color.White.copy(alpha = if (uiStyle.isMaterial) 0.08f else 0.10f),
+                item = Color.White.copy(alpha = 0.10f),
                 itemPressedOverlay = Color.White.copy(alpha = 0.18f),
                 text = Color.White,
                 fadeEdge = Color.Black
@@ -52,7 +33,7 @@ fun appListPalette(
         } else {
             AppListPalette(
                 background = Color.White,
-                item = Color.Black.copy(alpha = if (uiStyle.isMaterial) 0.06f else 0.08f),
+                item = Color.Black.copy(alpha = 0.08f),
                 itemPressedOverlay = Color.Black.copy(alpha = 0.12f),
                 text = Color(0xFF101010),
                 fadeEdge = Color.White
@@ -60,25 +41,7 @@ fun appListPalette(
         }
     }
     val normalizedSeed = if (seed.alpha <= 0.01f) Color(0xFF7BE8FF) else seed.copy(alpha = 1f)
-    if (uiStyle.isMaterial) {
-        return if (darkMode) {
-            AppListPalette(
-                background = mixAppListColor(normalizedSeed, Color(0xFF0E131A), 0.78f),
-                item = mixAppListColor(normalizedSeed, Color(0xFF1A2430), 0.72f),
-                itemPressedOverlay = mixAppListColor(normalizedSeed, Color.White, 0.10f).copy(alpha = 0.16f),
-                text = Color(0xFFF4F7FB),
-                fadeEdge = mixAppListColor(normalizedSeed, Color(0xFF0E131A), 0.86f)
-            )
-        } else {
-            AppListPalette(
-                background = mixAppListColor(normalizedSeed, Color(0xFFF5F1EA), 0.84f),
-                item = mixAppListColor(normalizedSeed, Color(0xFFE9E2D5), 0.80f),
-                itemPressedOverlay = mixAppListColor(normalizedSeed, Color.Black, 0.16f).copy(alpha = 0.08f),
-                text = Color(0xFF202833),
-                fadeEdge = mixAppListColor(normalizedSeed, Color(0xFFF5F1EA), 0.90f)
-            )
-        }
-    }
+
     return if (darkMode) {
         AppListPalette(
             background = mixAppListColor(normalizedSeed, Color.Black, 0.82f),

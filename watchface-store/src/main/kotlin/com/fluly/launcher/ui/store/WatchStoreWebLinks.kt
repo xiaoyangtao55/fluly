@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import com.fluly.launcher.watchface.store.ui.R
 import com.fluly.launcher.ui.style.FlulyOutlinedButton
 import com.fluly.launcher.ui.style.FlulyExpressiveSplitButton
-import com.fluly.launcher.ui.style.useMaterial3ExpressiveComponents
 import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.RoundElementRole
 import com.fluly.launcher.ui.theme.roundAwareCompactShape
@@ -115,36 +114,11 @@ internal fun StoreWebLinks(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (useMaterial3ExpressiveComponents(LauncherTheme.style.uiStyle)) {
-            FlulyExpressiveSplitButton(
-                primaryOnClick = onOpenInApp,
-                secondaryOnClick = onOpenExternal,
-                modifier = Modifier.fillMaxWidth(),
-                primaryContent = {
-                    Text(
-                        text = label,
-                        color = LauncherTheme.style.secondaryTextColor,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                secondaryContent = {
-                    Icon(
-                        imageVector = MiuixIcons.Link,
-                        contentDescription = stringResource(R.string.watch_store_web_open_external),
-                        tint = LauncherTheme.style.secondaryTextColor,
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
+            StoreWebLinkRow(label = label, onClick = onOpenInApp)
+            StoreWebLinkRow(
+                label = stringResource(R.string.watch_store_web_open_external),
+                onClick = onOpenExternal,
             )
-            } else {
-                StoreWebLinkRow(label = label, onClick = onOpenInApp)
-                StoreWebLinkRow(
-                    label = stringResource(R.string.watch_store_web_open_external),
-                    onClick = onOpenExternal,
-                )
-            }
         }
     }
 }

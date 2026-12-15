@@ -86,11 +86,8 @@ private data class AgentChromeMetrics(
 )
 
 @Composable
-private fun agentChromeMetrics(): AgentChromeMetrics = when (LauncherTheme.style.uiStyle) {
-    UiStyle.APPLE_WATCH -> AgentChromeMetrics(10.dp, 8.dp, 8.dp, 44.dp)
-    UiStyle.MATERIAL_3 -> AgentChromeMetrics(12.dp, 8.dp, 8.dp, 44.dp)
-    UiStyle.MIUIX -> AgentChromeMetrics(10.dp, 6.dp, 6.dp, 42.dp)
-}
+private fun agentChromeMetrics(): AgentChromeMetrics =
+    AgentChromeMetrics(10.dp, 6.dp, 6.dp, 42.dp)
 
 @Composable
 internal fun AgentTopBar(

@@ -224,7 +224,7 @@ fun WatchFaceCardSelector(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = if (uiStyle == UiStyle.APPLE_WATCH) 22.dp else 14.dp)
+                    .padding(horizontal = 14.dp)
                     .graphicsLayer { alpha = presentation },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -277,7 +277,7 @@ fun WatchFaceCardSelector(
                                     },
                                 ),
                             color = style.titleColor,
-                            fontSize = if (uiStyle == UiStyle.APPLE_WATCH) 20.sp else 18.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
@@ -305,7 +305,7 @@ fun WatchFaceCardSelector(
                     .height(pagerHeight)
                     .graphicsLayer {
                         val progress = presentation
-                        val initialScale = if (uiStyle == UiStyle.APPLE_WATCH) 1.42f else 1.34f
+                        val initialScale = 1.34f
                         scaleX = initialScale + (1f - initialScale) * progress
                         scaleY = scaleX
                     },
@@ -599,7 +599,7 @@ private fun WatchFaceCardAction(
         primary -> style.accentColor
         else -> style.topBarChipColor
     }
-    val shape = if (uiStyle == UiStyle.APPLE_WATCH) style.chipShape else style.compactShape
+    val shape = style.compactShape
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(

@@ -18,14 +18,11 @@ import com.fluly.launcher.ui.common.FlulyScreenShape
 import com.fluly.launcher.ui.common.LocalFlulyScreenShapeOverride
 import com.fluly.launcher.ui.style.FlulyOverlayHost
 
-// Internal component render modes, not user-selectable launcher themes.
+/** 全应用统一使用 MIUIX（HyperOS 视觉语言）；旧持久化值也迁移到 MIUIX。 */
 enum class UiStyle {
-    APPLE_WATCH,
-    MATERIAL_3,
     MIUIX
 }
 
-/** 全应用统一使用 MIUIX（HyperOS 视觉语言）；旧持久化值也迁移到 MIUIX。 */
 val DEFAULT_UI_STYLE: UiStyle = UiStyle.MIUIX
 
 @Suppress("UNUSED_PARAMETER")
@@ -94,7 +91,7 @@ fun WatchLauncherTheme(
     }
 
     val seedColor = FlulyThemeSeed.color
-    val style = remember(isDark, uiStyle, seedColor) { launcherStyleFor(uiStyle, isDark, seedColor) }
+    val style = remember(isDark, seedColor) { launcherStyleFor(isDark, seedColor) }
     val shapes = remember(style) { flulyMaterialShapes(style) }
     MaterialTheme(
         colorScheme = remember(style, isDark) { flulyColorScheme(style, isDark) },

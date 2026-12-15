@@ -140,7 +140,6 @@ import com.fluly.launcher.ui.theme.ProvideGlobalUiScale
 import com.fluly.launcher.ui.theme.ThemeMode
 import com.fluly.launcher.ui.theme.UiStyle
 import com.fluly.launcher.ui.theme.WatchLauncherTheme
-import com.fluly.launcher.ui.theme.isMaterial
 import com.fluly.launcher.ui.style.LocalFlulyOverlayActive
 import com.fluly.launcher.util.RecentsVisibility
 import com.fluly.launcher.viewmodel.LauncherViewModel
@@ -663,16 +662,12 @@ fun LauncherScreen(vm: LauncherViewModel) {
     /** 背景的纯色底。启动遮罩与直启底板都读它，自定义纯色档才不会在转场里闪一下系统黑白。 */
     val appListSolidBackgroundColor =
         appListBackgroundSolidColor(appListBackgroundConfig, appListColors.background)
-    val watchFaceFadeSeed = if (uiStyle == UiStyle.MATERIAL_3 && appListThemeColor.alpha <= 0.01f) {
-        launcherStyle.accentColor
-    } else {
-        appListThemeColor
-    }
+    val watchFaceFadeSeed = appListThemeColor
     val watchFaceFadePalette = appListPalette(
         seed = watchFaceFadeSeed,
         darkMode = effectiveDarkMode,
         uiStyle = uiStyle,
-        useWatchFaceColor = if (uiStyle == UiStyle.MATERIAL_3) true else useAppListWatchFaceColors
+        useWatchFaceColor = useAppListWatchFaceColors
     )
     val launchBackdropSourceState =
         externalLaunchState.sessionSourceStateOrNull() ?: launchSourceState
@@ -1896,7 +1891,7 @@ fun LauncherScreen(vm: LauncherViewModel) {
             builtInVideoPath = builtInVideoPath,
             refreshToken = watchFaceRefreshToken,
             fallbackColor = launcherStyle.screenBackground,
-            builtInMaterialStyle = uiStyle.isMaterial,
+            builtInMaterialStyle = false,
             visualKey = legacyWatchFaceVisualKey,
             capturedFrame = legacyCapturedWatchFace,
             viewportSize = legacyWatchFaceBounds?.let { bounds ->
@@ -2089,7 +2084,7 @@ fun LauncherScreen(vm: LauncherViewModel) {
             }
             // watchOS 三段式的 B 段：表盘压暗（A）之后由这层渐变到纯黑，图标
             // 再从黑底上飞入（C）。它只在应用列表转场期间存在。
-            val appListScrimEnabled = !uiStyle.isMaterial && !legacyAppListTransitionEnabled
+            val appListScrimEnabled = !legacyAppListTransitionEnabled
             val appListScrimTarget = if (
                 appListScrimEnabled &&
                 (screenState == ScreenState.Apps ||
@@ -2978,8 +2973,8 @@ private fun LaunchBackdropContent(
     modifier: Modifier = Modifier,
 ) {
     val launcherStyle = LauncherTheme.style
-    val initialIconScale = if (uiStyle == UiStyle.MATERIAL_3) 0.82f else 0.5f
-    val exitIconScale = if (uiStyle == UiStyle.MATERIAL_3) 0.88f else 0.3f
+    val initialIconScale = 0.5f
+    val exitIconScale = 0.3f
     val normalizedOrigin = if (origin.x.isFinite() && origin.y.isFinite()) {
         Offset(origin.x.coerceIn(0f, 1f), origin.y.coerceIn(0f, 1f))
     } else {
@@ -3053,7 +3048,7 @@ private fun LaunchBackdropContent(
                         translationX = sourceTranslationX * offsetFraction
                         translationY = sourceTranslationY * offsetFraction
                     }
-                    .clip(if (uiStyle == UiStyle.MATERIAL_3) launcherStyle.compactShape else CircleShape),
+                    .clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
         }

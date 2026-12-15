@@ -105,7 +105,7 @@ internal fun AgentSettingsScreen(
                 top = headerPlaceholderHeight,
                 bottom = safe.calculateBottomPadding() + if (roundScreen) 34.dp else 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(if (style.uiStyle == UiStyle.APPLE_WATCH) 16.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             content()
         }
@@ -126,7 +126,7 @@ private fun AgentSettingsBackButton(onClick: () -> Unit) {
         modifier = Modifier
             .size(44.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(if (style.uiStyle == UiStyle.APPLE_WATCH) CircleShape else style.smallControlShape)
+            .clip(style.smallControlShape)
             .background(style.topBarChipColor)
             .clickable(
                 interactionSource = source,

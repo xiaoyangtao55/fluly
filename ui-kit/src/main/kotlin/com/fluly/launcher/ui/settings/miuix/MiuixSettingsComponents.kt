@@ -82,7 +82,7 @@ fun SettingsIcon(
 ) {
     val style = LauncherTheme.style
     androidx.compose.material3.Icon(
-        imageVector = if (style.uiStyle == UiStyle.MIUIX && miuix != null) miuix else material,
+        imageVector = miuix ?: material,
         contentDescription = contentDescription,
         tint = tint,
         modifier = modifier,
@@ -268,7 +268,7 @@ private fun MiuixPreviewContent() {
 @Preview(name = "MIUIX Dark", showBackground = true, backgroundColor = 0xFF000000)
 @Composable
 private fun MiuixSettingsPreviewDark() {
-    ProvideLauncherStyle(uiStyle = UiStyle.MIUIX, darkMode = true) {
+    ProvideLauncherStyle(darkMode = true) {
         MiuixPreviewContent()
     }
 }
@@ -276,7 +276,7 @@ private fun MiuixSettingsPreviewDark() {
 @Preview(name = "MIUIX Light", showBackground = true, backgroundColor = 0xFFF7F7F7)
 @Composable
 private fun MiuixSettingsPreviewLight() {
-    ProvideLauncherStyle(uiStyle = UiStyle.MIUIX, darkMode = false) {
+    ProvideLauncherStyle(darkMode = false) {
         MiuixPreviewContent()
     }
 }
