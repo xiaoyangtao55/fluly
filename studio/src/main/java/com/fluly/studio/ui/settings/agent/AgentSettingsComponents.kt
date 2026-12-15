@@ -155,11 +155,7 @@ internal fun AgentSettingsGroup(
     } else {
         AgentSettingsGroupLayout.SEPARATE
     }
-    val spacing = when (style.uiStyle) {
-        UiStyle.MIUIX -> 0.dp
-        UiStyle.MATERIAL_3 -> 8.dp
-        UiStyle.APPLE_WATCH -> 10.dp
-    }
+    val spacing = style.settingsGroupRowSpacing
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -213,11 +209,7 @@ internal fun AgentSettingsEntry(
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && onClick != null) {
-            when (style.uiStyle) {
-                UiStyle.APPLE_WATCH -> 0.975f
-                UiStyle.MATERIAL_3 -> 0.985f
-                UiStyle.MIUIX -> 0.99f
-            }
+            style.settingsRowPressScale
         } else 1f,
         animationSpec = spring(dampingRatio = 0.7f, stiffness = 480f),
         label = "agent_settings_row_scale",
@@ -230,13 +222,7 @@ internal fun AgentSettingsEntry(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(
-                    minHeight = when (style.uiStyle) {
-                        UiStyle.APPLE_WATCH -> 76.dp
-                        UiStyle.MATERIAL_3 -> 64.dp
-                        UiStyle.MIUIX -> 58.dp
-                    },
-                )
+                .defaultMinSize(minHeight = style.settingsRowMinHeight)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),

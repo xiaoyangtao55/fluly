@@ -2267,12 +2267,8 @@ private fun StoreOverflowMenu(
             Text(
                 text = stringResource(R.string.watch_store_more_options),
                 color = style.titleColor,
-                fontSize = when (style.uiStyle) {
-                    UiStyle.APPLE_WATCH -> 23.sp
-                    UiStyle.MIUIX -> 21.sp
-                    UiStyle.MATERIAL_3 -> 22.sp
-                },
-                fontWeight = if (style.uiStyle == UiStyle.MATERIAL_3) FontWeight.Medium else FontWeight.Bold,
+                fontSize = style.dialogTitleSize,
+                fontWeight = style.dialogTitleFontWeight,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(14.dp))

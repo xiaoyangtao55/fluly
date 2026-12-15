@@ -171,12 +171,8 @@ fun FlulyAlertDialog(
                 text = title,
                 modifier = Modifier.flulyPromptTextReveal(),
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = when (style.uiStyle) {
-                    UiStyle.APPLE_WATCH -> 23.sp
-                    UiStyle.MIUIX -> 21.sp
-                    UiStyle.MATERIAL_3 -> 22.sp
-                },
-                fontWeight = if (style.uiStyle == UiStyle.MATERIAL_3) FontWeight.Medium else FontWeight.Bold,
+                fontSize = style.dialogTitleSize,
+                fontWeight = style.dialogTitleFontWeight,
                 textAlign = TextAlign.Center,
             )
             if (!text.isNullOrBlank()) {
@@ -520,12 +516,8 @@ fun <T> FlulySingleChoiceDialog(
             text = title,
             modifier = Modifier.flulyPromptTextReveal(),
             color = MaterialTheme.colorScheme.onSurface,
-            fontSize = when (style.uiStyle) {
-                UiStyle.APPLE_WATCH -> 23.sp
-                UiStyle.MIUIX -> 21.sp
-                UiStyle.MATERIAL_3 -> 22.sp
-            },
-            fontWeight = if (style.uiStyle == UiStyle.MATERIAL_3) FontWeight.Medium else FontWeight.Bold,
+            fontSize = style.dialogTitleSize,
+            fontWeight = style.dialogTitleFontWeight,
             textAlign = TextAlign.Center,
         )
         if (!message.isNullOrBlank()) {
@@ -587,8 +579,7 @@ fun <T> FlulySingleChoiceDialog(
 }
 
 @Composable
-private fun flulyPromptButtonShape(): Shape = when (LauncherTheme.style.uiStyle) {
-    UiStyle.APPLE_WATCH -> RoundedCornerShape(999.dp)
-    UiStyle.MIUIX -> LauncherTheme.style.compactShape
-    UiStyle.MATERIAL_3 -> LauncherTheme.style.compactShape
+private fun flulyPromptButtonShape(): Shape {
+    val style = LauncherTheme.style
+    return if (style.uiStyle == UiStyle.APPLE_WATCH) style.chipShape else style.compactShape
 }

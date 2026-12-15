@@ -23,10 +23,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * 玻璃质感令牌（三套风格共用一份配方）。
@@ -181,6 +184,24 @@ data class LauncherStyle(
     val switchTouchTarget: Dp = 48.dp,
     /** 该风格加载指示器的默认边长。三套的视觉密度不同，默认值也就不同。 */
     val loadingIndicatorSize: Dp = 28.dp,
+    /** 弹窗标题字号（watchOS 23sp / MIUIX 21sp / MD3 22sp）。 */
+    val dialogTitleSize: TextUnit = 23.sp,
+    /** 弹窗标题字重（MD3 为 Medium，另两档 Bold）。 */
+    val dialogTitleFontWeight: FontWeight = FontWeight.Bold,
+    /** Prompt 浮层背后遮罩的不透明度。 */
+    val promptScrimAlpha: Float = 0.70f,
+    /** 确定进度指示器条高。 */
+    val progressBarHeight: Dp = 3.dp,
+    /** 确定进度指示器轨道透明度。 */
+    val progressTrackAlpha: Float = 0.22f,
+    /** 确定进度填充是否使用强调色（watchOS 用次要文字灰）。 */
+    val progressFillUsesAccent: Boolean = false,
+    /** 设置分组内行与行之间的间距（成组合并的档位为 0）。 */
+    val settingsGroupRowSpacing: Dp = 10.dp,
+    /** 设置行按压时的缩放终点。 */
+    val settingsRowPressScale: Float = 0.975f,
+    /** 设置行的最小高度。 */
+    val settingsRowMinHeight: Dp = 76.dp,
 ) {
     /** Compact rectangular controls retain corners even inside a 42dp icon target. */
     val smallControlShape: Shape = when (uiStyle) {
@@ -288,14 +309,97 @@ fun appleWatchLauncherStyle(darkMode: Boolean): LauncherStyle {
     )
 }
 
+/**
+ * MIUIX（HyperOS 视觉语言）风格令牌。
+ *
+ * 取值恢复自上游引入 MIUIX 时的 `miuixLauncherStyle`（提交 652de81d）：
+ * 页面底浅色 `#F7F7F7` / 深色纯黑，卡片面白 / `#1F1F1F`，强调色 `#3482FF`，
+ * 文字 90% / 50% 不透明度，五档形状 14/18/22dp 大圆角，转场与按压统一
+ * `spring(0.9, 400)` / `spring(0.9, 600)`。
+ *
+ * 玻璃质感与其它风格共用 [flulyGlassTokens]，不另起配方。
+ */
+fun miuixLauncherStyle(darkMode: Boolean): LauncherStyle {
+    val bg = if (darkMode) Color(0xFF000000) else Color(0xFFF7F7F7)
+    val card = if (darkMode) Color(0xFF1F1F1F) else Color(0xFFFFFFFF)
+    // 按下态只比卡片深/浅一档，HyperOS 的按压反馈很克制。
+    val cardPressed = if (darkMode) Color(0xFF2C2C2C) else Color(0xFFEDEDED)
+    val accent = Color(0xFF3482FF)
+    val text = if (darkMode) Color(0xE6FFFFFF) else Color(0xE6000000)
+    val secondary = if (darkMode) Color(0x80FFFFFF) else Color(0x80000000)
+    val hairline = if (darkMode) Color(0x14FFFFFF) else Color(0x0F000000)
+    return LauncherStyle(
+        uiStyle = UiStyle.MIUIX,
+        screenBackground = bg,
+        screenScrim = Brush.verticalGradient(
+            listOf(
+                Color.Transparent,
+                Color.Transparent,
+                Color.Black.copy(alpha = if (darkMode) 0.18f else 0.04f)
+            )
+        ),
+        cardColor = card,
+        pressedCardColor = cardPressed,
+        selectedCardColor = accent.copy(alpha = if (darkMode) 0.20f else 0.10f),
+        outlineColor = hairline,
+        titleColor = text,
+        bodyColor = text,
+        secondaryTextColor = secondary,
+        accentColor = accent,
+        // MIUIX 的开关 / 选中态统一使用蓝色强调色，而不是绿色。
+        positiveColor = accent,
+        topBarChipColor = if (darkMode) Color(0xFF2C2C2C) else Color(0xFFECECEC),
+        topBarTextColor = text,
+        appListBaseColor = card,
+        appListFadeColor = bg.copy(alpha = if (darkMode) 0.86f else 0.92f),
+        appListPressedOverlay = if (darkMode) Color(0x14FFFFFF) else Color(0x0D000000),
+        cardShape = RoundedCornerShape(18.dp),
+        compactShape = RoundedCornerShape(14.dp),
+        bubbleShape = CircleShape,
+        chipShape = CircleShape,
+        rowShape = RoundedCornerShape(14.dp),
+        panelShape = RoundedCornerShape(22.dp),
+        glass = flulyGlassTokens(darkMode),
+        glassThick = flulyGlassTokens(darkMode, GlassTier.Thick),
+        watchFaceOverlayStrength = 1f,
+        faceSwitchEnterSpec = tween(durationMillis = 260, delayMillis = 40),
+        faceSwitchExitSpec = tween(durationMillis = 200),
+        // MIUIX 层级转场统一 spring(0.9, 400)：略微过冲、收得干净。
+        pageMotionSpec = spring(dampingRatio = 0.9f, stiffness = 400f),
+        launchMaskEnterSpec = tween(durationMillis = 180),
+        launchMaskExitSpec = tween(durationMillis = 200),
+        pressScaleSpec = spring(stiffness = 600f, dampingRatio = 0.9f),
+        switchThumbTravel = 22f,
+        // 圆屏行停在 HyperOS 的平滑大圆角档，不拉成真胶囊。
+        capsuleMaxRadius = 22.dp,
+        switchVisualScale = 1f,
+        switchTouchTarget = 48.dp,
+        loadingIndicatorSize = 28.dp,
+        dialogTitleSize = 21.sp,
+        dialogTitleFontWeight = FontWeight.Bold,
+        promptScrimAlpha = 0.62f,
+        progressBarHeight = 4.dp,
+        progressTrackAlpha = 0.18f,
+        progressFillUsesAccent = true,
+        settingsGroupRowSpacing = 0.dp,
+        settingsRowPressScale = 0.99f,
+        settingsRowMinHeight = 58.dp,
+    )
+}
+
+/** 按风格选择令牌。未单独定义的档位回落 watchOS 档，保持与改动前一致。 */
+fun launcherStyleFor(uiStyle: UiStyle, darkMode: Boolean): LauncherStyle = when (uiStyle) {
+    UiStyle.MIUIX -> miuixLauncherStyle(darkMode)
+    UiStyle.APPLE_WATCH, UiStyle.MATERIAL_3 -> appleWatchLauncherStyle(darkMode)
+}
+
 @Composable
 fun ProvideLauncherStyle(
     uiStyle: UiStyle,
     darkMode: Boolean,
     content: @Composable () -> Unit
 ) {
-    // Alternate render modes are only used by the independent settings theme.
-    val style = remember(darkMode) { appleWatchLauncherStyle(darkMode) }
+    val style = remember(uiStyle, darkMode) { launcherStyleFor(uiStyle, darkMode) }
     CompositionLocalProvider(LocalLauncherStyle provides style, content = content)
 }
 

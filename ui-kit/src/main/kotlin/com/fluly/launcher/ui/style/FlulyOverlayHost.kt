@@ -318,7 +318,7 @@ fun FlulyOverlayHost(
                             Modifier
                                 .fillMaxSize()
                                 .graphicsLayer { alpha = backdropProgress.value }
-                                .background(Color.Black.copy(alpha = promptScrimAlpha(LauncherTheme.style.uiStyle))),
+                                .background(Color.Black.copy(alpha = LauncherTheme.style.promptScrimAlpha)),
                         )
                         renderedEntry?.let { entry ->
                             FlulyOverlayForeground(
@@ -476,12 +476,6 @@ private fun FlulyOverlayInputBlocker(chainToken: Long) {
                 }
             },
     )
-}
-
-private fun promptScrimAlpha(uiStyle: UiStyle): Float = when (uiStyle) {
-    UiStyle.APPLE_WATCH -> 0.70f
-    UiStyle.MIUIX -> 0.62f
-    UiStyle.MATERIAL_3 -> 0.64f
 }
 
 private suspend fun captureAndBlurPrompt(window: Window, sourceSize: IntSize): Bitmap? {

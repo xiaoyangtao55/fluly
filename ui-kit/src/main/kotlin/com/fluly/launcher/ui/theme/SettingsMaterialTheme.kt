@@ -14,6 +14,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.fluly.launcher.ui.common.FlulyScreenShape
 import com.fluly.launcher.ui.common.LocalFlulyScreenShapeOverride
 import com.fluly.launcher.ui.style.FlulyOverlayHost
@@ -65,6 +67,16 @@ fun SettingsMaterialTheme(
                 rowShape = shapes.medium,
                 panelShape = shapes.extraLarge,
                 bubbleShape = shapes.large,
+                // 设置页按 MATERIAL_3 档行事的标题 / 遮罩 / 进度条参数，与重建前的分档结果一致。
+                dialogTitleSize = 22.sp,
+                dialogTitleFontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                promptScrimAlpha = 0.64f,
+                progressBarHeight = 6.dp,
+                progressTrackAlpha = 0.24f,
+                progressFillUsesAccent = true,
+                settingsGroupRowSpacing = 8.dp,
+                settingsRowPressScale = 0.985f,
+                settingsRowMinHeight = 64.dp,
             )
         }
         CompositionLocalProvider(LocalFlulyScreenShapeOverride provides screenShape) {

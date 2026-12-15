@@ -92,21 +92,9 @@ fun FlulyDeterminateProgressIndicator(
 ) {
     val style = LauncherTheme.style
     val safeProgress = progress.takeIf(Float::isFinite)?.coerceIn(0f, 1f) ?: 0f
-    val height = when (uiStyle) {
-        UiStyle.MIUIX -> 4.dp
-        UiStyle.MATERIAL_3 -> 6.dp
-        UiStyle.APPLE_WATCH -> 3.dp
-    }
-    val track = when (uiStyle) {
-        UiStyle.MIUIX -> style.secondaryTextColor.copy(alpha = 0.18f)
-        UiStyle.MATERIAL_3 -> style.secondaryTextColor.copy(alpha = 0.24f)
-        UiStyle.APPLE_WATCH -> style.secondaryTextColor.copy(alpha = 0.22f)
-    }
-    val fill = when (uiStyle) {
-        UiStyle.MIUIX -> style.accentColor
-        UiStyle.MATERIAL_3 -> style.accentColor
-        UiStyle.APPLE_WATCH -> style.secondaryTextColor
-    }
+    val height = style.progressBarHeight
+    val track = style.secondaryTextColor.copy(alpha = style.progressTrackAlpha)
+    val fill = if (style.progressFillUsesAccent) style.accentColor else style.secondaryTextColor
     Canvas(modifier = modifier) {
         drawFlulyProgressTrack(track, fill, safeProgress, height.toPx())
     }
