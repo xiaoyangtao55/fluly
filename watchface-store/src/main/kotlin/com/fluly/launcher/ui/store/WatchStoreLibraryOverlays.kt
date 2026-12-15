@@ -58,7 +58,6 @@ import com.fluly.launcher.ui.style.FlulyAlertDialog
 import com.fluly.launcher.ui.style.FlulyCard
 import com.fluly.launcher.ui.style.FlulyLoadingIndicator
 import com.fluly.launcher.ui.theme.LauncherTheme
-import com.fluly.launcher.ui.theme.WatchColors
 import com.fluly.launcher.ui.common.isFlulyScreenRound
 import com.fluly.launcher.store.watchStoreSocialErrorMessage
 import com.fluly.launcher.watchface.store.HttpWatchStoreApi
@@ -174,7 +173,7 @@ fun WatchStoreFavoritesOverlay(
                         face.downloadCount,
                     ),
                     trailingIcon = MiuixIcons.FavoritesFill,
-                    trailingTint = WatchColors.ActiveRed,
+                    trailingTint = LauncherTheme.style.errorColor,
                     trailingDescription = stringResource(R.string.watch_store_remove_favorite),
                     onTrailingClick = { removeFavorite(face) },
                     onClick = { onOpenWatchFace(face.id) },
@@ -331,7 +330,7 @@ fun WatchStoreCollectionsOverlay(
                     StoreLibraryActionRow(
                         icon = MiuixIcons.Delete,
                         label = stringResource(R.string.watch_store_delete_collection),
-                        tint = WatchColors.ActiveRed,
+                        tint = LauncherTheme.style.errorColor,
                     ) {
                         actionTarget = null
                         deleteTarget = target
@@ -424,7 +423,7 @@ fun WatchStoreCollectionsOverlay(
                 ) {
                     Text(
                         stringResource(R.string.watch_editor_delete),
-                        color = WatchColors.ActiveRed,
+                        color = LauncherTheme.style.errorColor,
                     )
                 }
             },

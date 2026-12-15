@@ -170,7 +170,6 @@ import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.ProvideGlobalUiScale
 import com.fluly.launcher.ui.theme.SettingsMaterialTheme
 import com.fluly.launcher.ui.theme.ThemeMode
-import com.fluly.launcher.ui.theme.WatchColors
 import com.fluly.launcher.util.FlowCrescentDirection
 import com.fluly.launcher.util.FlulyStudioLauncher
 import com.fluly.launcher.util.RecentsVisibility
@@ -1586,7 +1585,7 @@ private fun SettingsRootScreen(
                 item("hidden_summary") {
                     MessageCard(
                         text = stringResource(R.string.settings_hidden_apps_count_fmt, hiddenHideableCount),
-                        background = WatchColors.SurfaceGlass,
+                        background = LauncherTheme.style.cardColor,
                         onClick = {}
                     )
                 }
@@ -2979,7 +2978,7 @@ private fun SettingsRootScreen(
                                 "英語・日本語の翻訳は AI によって生成されており、完全に正確ではない場合があります。"
                             else
                                 "English and Japanese translations are AI-generated and may not be fully accurate.",
-                            background = WatchColors.SurfaceGlass,
+                            background = LauncherTheme.style.cardColor,
                             onClick = {}
                         )
                     }

@@ -93,7 +93,6 @@ fun WatchLauncherTheme(
         ThemeMode.LIGHT -> false
     }
 
-    WatchColors.setDarkMode(isDark)
     val seedColor = FlulyThemeSeed.color
     val style = remember(isDark, uiStyle, seedColor) { launcherStyleFor(uiStyle, isDark, seedColor) }
     val shapes = remember(style) { flulyMaterialShapes(style) }

@@ -6,13 +6,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
-import com.fluly.launcher.ui.style.md3.Md3Slider
 import com.fluly.launcher.ui.style.md3.Md3Switch
+import com.fluly.launcher.ui.style.miuix.MiuixStyleSlider
 import com.fluly.launcher.ui.style.md3.Md3SwitchIndicator
 import com.fluly.launcher.ui.theme.LauncherTheme
 
 /**
- * 业务侧统一控件入口。开关与滑块始终使用 Material 3 组件，
+ * 业务侧统一控件入口。开关保留 Material 3 组件，滑块使用 miuix 库的 HyperOS 组件；
  * 颜色继续读取 LauncherTheme；不改变页面布局、卡片形状或主题选择。
  * 参数透传保证禁用态、滑块步进及拖动结束回调保持原有契约。
  */
@@ -58,7 +58,7 @@ fun FlulySlider(
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
-    Md3Slider(
+    MiuixStyleSlider(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,

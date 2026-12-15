@@ -233,7 +233,6 @@ import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.UiStyle
 import com.fluly.launcher.ui.theme.ProvideDialogUiScale
 import com.fluly.launcher.ui.theme.ProvideGlobalUiScale
-import com.fluly.launcher.ui.theme.WatchColors
 import com.fluly.launcher.ui.theme.WatchLauncherTheme
 import com.fluly.launcher.watchface.WatchFaceDescriptor
 import com.fluly.launcher.watchface.standard.WatchArchiveService
@@ -2077,7 +2076,7 @@ private fun StoreHeader(
                                 .align(Alignment.TopEnd)
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(WatchColors.ActiveRed),
+                                .background(LauncherTheme.style.errorColor),
                         )
                     }
                 }
@@ -2257,7 +2256,7 @@ private fun StoreOverflowMenu(
                         .align(Alignment.TopEnd)
                         .size(6.dp)
                         .clip(CircleShape)
-                        .background(WatchColors.ActiveRed),
+                        .background(LauncherTheme.style.errorColor),
                 )
             }
         }
@@ -2661,7 +2660,7 @@ private fun InstallStateLineContent(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     downloadState.message,
-                    color = WatchColors.ActiveRed,
+                    color = LauncherTheme.style.errorColor,
                     fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -3271,7 +3270,7 @@ private fun WatchFaceDetailPage(
                                 if (record.compatibilityReport?.hasGlobalScript == true) {
                                     Text(
                                         stringResource(R.string.watch_store_lua_script_warning),
-                                        color = WatchColors.ActiveOrange,
+                                        color = LauncherTheme.style.warningColor,
                                         fontSize = 11.sp,
                                     )
                                 }
@@ -3385,10 +3384,10 @@ private fun WatchFaceDetailPage(
                                         )
                                     }
                                 }
-                                actionError?.let { Text(it, color = WatchColors.ActiveRed, fontSize = 11.sp) }
+                                actionError?.let { Text(it, color = LauncherTheme.style.errorColor, fontSize = 11.sp) }
                             }
                             is WatchStoreInstallState.Failed -> {
-                                Text(downloadState.message, color = WatchColors.ActiveRed, fontSize = 12.sp)
+                                Text(downloadState.message, color = LauncherTheme.style.errorColor, fontSize = 12.sp)
                                 StorePrimaryButton(
                                     label = stringResource(R.string.watch_store_retry),
                                     onClick = onDownload,
@@ -4610,7 +4609,7 @@ private fun WatchStoreCommentRow(
                     Icon(
                         MiuixIcons.Delete,
                         contentDescription = stringResource(R.string.watch_store_delete_comment_a11y),
-                        tint = WatchColors.ActiveRed,
+                        tint = LauncherTheme.style.errorColor,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -4882,7 +4881,7 @@ private fun NotificationRow(
         WatchStoreNotificationType.WATCHFACE_REJECTED,
         WatchStoreNotificationType.WATCHFACE_SCAN_FAILED,
         WatchStoreNotificationType.COMMENT_REMOVED,
-        -> WatchColors.ActiveRed
+        -> LauncherTheme.style.errorColor
 
         WatchStoreNotificationType.WATCHFACE_PUBLISHED -> style.accentColor
         else -> style.secondaryTextColor
@@ -5229,9 +5228,9 @@ private fun MyUploadsOverlay(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = 8.dp)
-                                    .background(WatchColors.ActiveRed.copy(alpha = 0.16f), style.rowShape)
+                                    .background(LauncherTheme.style.errorColor.copy(alpha = 0.16f), style.rowShape)
                                     .padding(10.dp),
-                                color = WatchColors.ActiveRed,
+                                color = LauncherTheme.style.errorColor,
                                 fontSize = 12.sp,
                             )
                         }
@@ -5494,7 +5493,7 @@ private fun MyUploadGroupHeader(text: String, emphasized: Boolean) {
     val style = LauncherTheme.style
     Text(
         text = text,
-        color = if (emphasized) WatchColors.ActiveRed else style.secondaryTextColor,
+        color = if (emphasized) LauncherTheme.style.errorColor else style.secondaryTextColor,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
@@ -5506,7 +5505,7 @@ private fun MyUploadGroupHeader(text: String, emphasized: Boolean) {
 private fun MyUploadStatusBadge(label: String, status: WatchStoreReviewStatus) {
     val style = LauncherTheme.style
     val tint = when (status) {
-        WatchStoreReviewStatus.REJECTED, WatchStoreReviewStatus.UNKNOWN -> WatchColors.ActiveRed
+        WatchStoreReviewStatus.REJECTED, WatchStoreReviewStatus.UNKNOWN -> LauncherTheme.style.errorColor
         WatchStoreReviewStatus.PENDING -> style.accentColor
         else -> style.secondaryTextColor
     }
@@ -5622,7 +5621,7 @@ private fun MyUploadEntryRow(
                 Spacer(Modifier.height(3.dp))
                 Text(
                     stringResource(R.string.watch_store_rejection_reason_fmt, reason),
-                    color = WatchColors.ActiveRed,
+                    color = LauncherTheme.style.errorColor,
                     fontSize = 11.sp,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
@@ -5930,9 +5929,9 @@ private fun MyUploadEditOverlay(
                     message,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(WatchColors.ActiveRed.copy(alpha = 0.16f), style.rowShape)
+                        .background(LauncherTheme.style.errorColor.copy(alpha = 0.16f), style.rowShape)
                         .padding(10.dp),
-                    color = WatchColors.ActiveRed,
+                    color = LauncherTheme.style.errorColor,
                     fontSize = 12.sp,
                 )
             }
@@ -6071,7 +6070,7 @@ private fun MyUploadEditOverlay(
                 categoriesError != null -> {
                     Text(
                         categoriesError.orEmpty(),
-                        color = WatchColors.ActiveRed,
+                        color = LauncherTheme.style.errorColor,
                         fontSize = 12.sp,
                     )
                     StoreSecondaryButton(
@@ -6560,9 +6559,9 @@ private fun StoreUploadOverlay(
                     message,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(WatchColors.ActiveRed.copy(alpha = 0.16f), style.rowShape)
+                        .background(LauncherTheme.style.errorColor.copy(alpha = 0.16f), style.rowShape)
                         .padding(10.dp),
-                    color = WatchColors.ActiveRed,
+                    color = LauncherTheme.style.errorColor,
                     fontSize = 12.sp,
                 )
             }
@@ -6617,7 +6616,7 @@ private fun StoreUploadOverlay(
                                     scope.launch(Dispatchers.IO) { credentialStore.clear() }
                                 }
                             },
-                        ) { Text(stringResource(R.string.watch_store_logout), color = WatchColors.ActiveRed) }
+                        ) { Text(stringResource(R.string.watch_store_logout), color = LauncherTheme.style.errorColor) }
                     }
                     Text(
                         stringResource(R.string.watch_store_upload_source),
@@ -6824,7 +6823,7 @@ private fun StoreUploadOverlay(
                             categoriesError != null -> {
                                 Text(
                                     categoriesError.orEmpty(),
-                                    color = WatchColors.ActiveRed,
+                                    color = LauncherTheme.style.errorColor,
                                     fontSize = 12.sp,
                                 )
                                 StoreSecondaryButton(
@@ -7121,8 +7120,8 @@ internal fun StoreDangerButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 38.dp),
-        borderColor = WatchColors.ActiveRed.copy(alpha = 0.55f),
-        contentColor = WatchColors.ActiveRed,
+        borderColor = LauncherTheme.style.errorColor.copy(alpha = 0.55f),
+        contentColor = LauncherTheme.style.errorColor,
     ) {
         if (icon != null) {
             Icon(
@@ -7261,12 +7260,12 @@ private fun CatalogRecoveryRow(
         Icon(
             imageVector = MiuixIcons.Info,
             contentDescription = null,
-            tint = WatchColors.ActiveRed,
+            tint = LauncherTheme.style.errorColor,
             modifier = Modifier.size(26.dp),
         )
         Text(
             stringResource(R.string.watch_store_recovery_required),
-            color = WatchColors.ActiveRed,
+            color = LauncherTheme.style.errorColor,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -7699,7 +7698,7 @@ private fun ErrorStateRow(
         Icon(
             imageVector = MiuixIcons.Info,
             contentDescription = null,
-            tint = WatchColors.ActiveRed,
+            tint = LauncherTheme.style.errorColor,
             modifier = Modifier.size(24.dp),
         )
         Text(

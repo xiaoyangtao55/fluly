@@ -78,6 +78,8 @@ data class MiuixColors(
     val surfaceSelected: Color,
     val textPrimary: Color,
     val textSecondary: Color,
+    /** 第三级/禁用辅助文字（比次要文字更淡）。 */
+    val textTertiary: Color,
     val divider: Color,
     /** 弹窗/浮层背后的压暗遮罩色。 */
     val scrim: Color,
@@ -91,6 +93,7 @@ data class MiuixColors(
 
 private const val TEXT_PRIMARY_ALPHA = 0.90f
 private const val TEXT_SECONDARY_ALPHA = 0.50f
+private const val TEXT_TERTIARY_ALPHA = 0.38f
 private const val SELECTED_DARK_ALPHA = 0.20f
 private const val SELECTED_LIGHT_ALPHA = 0.10f
 private const val APP_LIST_FADE_DARK_ALPHA = 0.86f
@@ -120,6 +123,7 @@ fun miuixColors(
         surfaceSelected = accent.copy(alpha = if (darkMode) SELECTED_DARK_ALPHA else SELECTED_LIGHT_ALPHA),
         textPrimary = textBase.copy(alpha = TEXT_PRIMARY_ALPHA),
         textSecondary = textBase.copy(alpha = TEXT_SECONDARY_ALPHA),
+        textTertiary = textBase.copy(alpha = TEXT_TERTIARY_ALPHA),
         divider = if (darkMode) Color(0x14FFFFFF) else Color(0x0F000000),
         scrim = Color.Black.copy(alpha = if (darkMode) SCRIM_DARK_ALPHA else SCRIM_LIGHT_ALPHA),
         appListFade = background.copy(alpha = if (darkMode) APP_LIST_FADE_DARK_ALPHA else APP_LIST_FADE_LIGHT_ALPHA),

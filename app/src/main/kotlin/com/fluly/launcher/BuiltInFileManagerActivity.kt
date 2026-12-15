@@ -69,7 +69,6 @@ import com.fluly.launcher.ui.input.requestFocusAfterFirstFrame
 import com.fluly.launcher.ui.style.flulyOverscroll
 import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.ProvideGlobalUiScale
-import com.fluly.launcher.ui.theme.WatchColors
 import com.fluly.launcher.ui.theme.WatchLauncherTheme
 import com.fluly.launcher.util.RecentsVisibility
 import com.fluly.launcher.viewmodel.LauncherViewModel
@@ -202,7 +201,7 @@ private fun BuiltInFileManagerScreen(
         if (!hasPermission) {
             Text(
                 text = stringResource(R.string.file_manager_permission_required),
-                color = WatchColors.TextTertiary,
+                color = LauncherTheme.style.tertiaryTextColor,
                 fontSize = 13.sp
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -238,7 +237,7 @@ private fun BuiltInFileManagerScreen(
                         if (mode == FILE_MANAGER_MODE_VIDEO) R.string.file_manager_empty_videos
                         else R.string.file_manager_empty_images,
                     ),
-                    color = WatchColors.TextTertiary,
+                    color = LauncherTheme.style.tertiaryTextColor,
                     fontSize = 13.sp
                 )
             }
@@ -274,7 +273,7 @@ private fun BuiltInFileManagerScreen(
                                 scaleX = pressScale
                                 scaleY = pressScale
                             }
-                            .background(WatchColors.SurfaceGlass, RoundedCornerShape(12.dp))
+                            .background(LauncherTheme.style.cardColor, RoundedCornerShape(12.dp))
                             .clickable(interactionSource = interaction, indication = null) { onPick(item.uri) }
                             .padding(horizontal = 14.dp, vertical = 12.dp)
                     ) {
@@ -286,7 +285,7 @@ private fun BuiltInFileManagerScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(text = item.displayName, color = launcherStyle.bodyColor, fontSize = 14.sp)
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text(text = subTitle, color = WatchColors.TextTertiary, fontSize = 11.sp)
+                                Text(text = subTitle, color = LauncherTheme.style.tertiaryTextColor, fontSize = 11.sp)
                             }
                         }
                     }
@@ -477,14 +476,14 @@ private fun FileManagerActionButton(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-            .background(if (enabled) WatchColors.SurfaceGlass else WatchColors.InactiveGray, RoundedCornerShape(12.dp))
+            .background(if (enabled) LauncherTheme.style.cardColor else LauncherTheme.style.secondaryTextColor.copy(alpha = 0.20f), RoundedCornerShape(12.dp))
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.Center
     ) {
         Text(
             text = text,
-            color = if (enabled) WatchColors.ActiveCyan else WatchColors.TextTertiary,
+            color = if (enabled) LauncherTheme.style.accentColor else LauncherTheme.style.tertiaryTextColor,
             fontSize = 14.sp
         )
     }

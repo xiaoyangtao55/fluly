@@ -1,5 +1,6 @@
 package com.fluly.launcher.ui.settings
 
+import com.fluly.launcher.ui.theme.LauncherTheme
 import android.content.Context
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -21,7 +22,6 @@ import com.fluly.launcher.motion.FlulyMotionProfiles
 import com.fluly.launcher.motion.MotionEasing
 import com.fluly.launcher.motion.MotionPhaseKey
 import com.fluly.launcher.ui.style.flulySettingsGroup
-import com.fluly.launcher.ui.theme.WatchColors
 import com.fluly.launcher.viewmodel.LauncherViewModel
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -74,7 +74,7 @@ internal fun MotionProfilePage(
         item("motion_intro") {
             MessageCard(
                 text = stringResource(R.string.settings_motion_profile_hint),
-                background = WatchColors.SurfaceGlass,
+                background = LauncherTheme.style.cardColor,
                 onClick = {},
             )
         }

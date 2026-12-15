@@ -177,7 +177,6 @@ import com.fluly.launcher.ui.notification.notificationStackBackColor
 import com.fluly.launcher.ui.notification.rememberNotificationStackBaseColor
 import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.UiStyle
-import com.fluly.launcher.ui.theme.WatchColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.yield
@@ -871,7 +870,7 @@ fun SmartStackLayer(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         clock.date,
-                        color = WatchColors.TextSecondary,
+                        color = LauncherTheme.style.secondaryTextColor,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
@@ -2097,7 +2096,7 @@ private fun WidgetPageChip(
     ) {
         Text(
             text = label,
-            color = if (enabled) launcherStyle.topBarTextColor else WatchColors.TextTertiary,
+            color = if (enabled) launcherStyle.topBarTextColor else LauncherTheme.style.tertiaryTextColor,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
@@ -2744,7 +2743,7 @@ private fun WidgetCard(
                         } else {
                             stringResource(R.string.widget_unavailable)
                         },
-                        color = WatchColors.TextSecondary,
+                        color = LauncherTheme.style.secondaryTextColor,
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center,
                     )
@@ -2774,7 +2773,7 @@ private fun EmptyWidgetCard(width: Dp) {
     ) {
         Text(
             text = stringResource(R.string.widget_empty),
-            color = WatchColors.TextSecondary,
+            color = LauncherTheme.style.secondaryTextColor,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -2834,7 +2833,7 @@ private fun EmptyWidgetCard(width: Dp) {
             Column(Modifier.weight(1f)) {
                 Text(entry.title.ifBlank { entry.appLabel }, color = launcherStyle.titleColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(2.dp))
-                Text(entry.text.ifBlank { entry.title.ifBlank { entry.appLabel } }, color = WatchColors.TextSecondary, fontSize = 13.sp, maxLines = 2)
+                Text(entry.text.ifBlank { entry.title.ifBlank { entry.appLabel } }, color = LauncherTheme.style.secondaryTextColor, fontSize = 13.sp, maxLines = 2)
             }
             if (entry.time > 0L) {
                 Spacer(Modifier.width(10.dp))
@@ -2891,7 +2890,7 @@ private fun EmptyWidgetCard(width: Dp) {
             )
             Text(
                 stringResource(R.string.side_hidden_messages_fmt, hiddenCount),
-                color = WatchColors.TextTertiary,
+                color = LauncherTheme.style.tertiaryTextColor,
                 fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp),
             )
@@ -3161,7 +3160,7 @@ private fun WidgetPickerOverlay(
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                                 Text(
                                     stringResource(R.string.widget_no_results),
-                                    color = WatchColors.TextTertiary,
+                                    color = LauncherTheme.style.tertiaryTextColor,
                                     fontSize = 14.sp,
                                 )
                             }
@@ -3322,7 +3321,7 @@ private fun ShortcutActionRow(
         Spacer(Modifier.width(12.dp))
         Column {
             Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(subtitle, color = WatchColors.TextTertiary, fontSize = 11.sp, maxLines = 1)
+            Text(subtitle, color = LauncherTheme.style.tertiaryTextColor, fontSize = 11.sp, maxLines = 1)
         }
     }
 }
@@ -3386,7 +3385,7 @@ private fun WidgetPickerAppRow(
             Text(app.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 stringResource(R.string.widget_count_fmt, app.widgets.size),
-                color = WatchColors.TextTertiary,
+                color = LauncherTheme.style.tertiaryTextColor,
                 fontSize = 11.sp,
                 maxLines = 1,
             )
@@ -3451,7 +3450,7 @@ private fun WidgetPickerRow(
         Spacer(Modifier.width(12.dp))
         Column {
             Text(widget.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(widget.appLabel, color = WatchColors.TextTertiary, fontSize = 11.sp, maxLines = 1)
+            Text(widget.appLabel, color = LauncherTheme.style.tertiaryTextColor, fontSize = 11.sp, maxLines = 1)
         }
     }
 }
@@ -3475,7 +3474,7 @@ private fun TypeTab(
     ) {
         Text(
             label,
-            color = if (selected) Color.White else WatchColors.TextSecondary,
+            color = if (selected) Color.White else LauncherTheme.style.secondaryTextColor,
             fontSize = 14.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
@@ -3523,7 +3522,7 @@ private fun ShortcutPickerRow(
             Text(item.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 if (busy) stringResource(R.string.side_shortcut_reading) else item.packageName,
-                color = WatchColors.TextTertiary,
+                color = LauncherTheme.style.tertiaryTextColor,
                 fontSize = 11.sp,
                 maxLines = 1,
             )

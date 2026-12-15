@@ -202,6 +202,11 @@ data class LauncherStyle(
     val settingsRowPressScale: Float = 0.975f,
     /** 设置行的最小高度。 */
     val settingsRowMinHeight: Dp = 76.dp,
+    /** 语义色：错误 / 警告（成功用 [positiveColor]）。 */
+    val errorColor: Color = Color(0xFFFF453A),
+    val warningColor: Color = Color(0xFFFF9F0A),
+    /** 第三级辅助文字色（比 [secondaryTextColor] 更淡）。 */
+    val tertiaryTextColor: Color = Color(0xFF888888),
 ) {
     /** Compact rectangular controls retain corners even inside a 42dp icon target. */
     val smallControlShape: Shape = when (uiStyle) {
@@ -390,6 +395,9 @@ private fun miuixStyleFromColors(
         settingsGroupRowSpacing = 0.dp,
         settingsRowPressScale = 0.99f,
         settingsRowMinHeight = 58.dp,
+        errorColor = colors.error,
+        warningColor = colors.warning,
+        tertiaryTextColor = colors.textTertiary,
     )
 }
 

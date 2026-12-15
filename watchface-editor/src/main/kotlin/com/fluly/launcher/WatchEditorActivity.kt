@@ -230,7 +230,6 @@ import com.fluly.launcher.watchface.agent.tools.WatchAgentPreviewResult
 import com.fluly.launcher.watchface.editor.bridge.WatchEditorSessionAgentToolHost
 import com.fluly.launcher.ui.editor.agent.WatchAgentFullscreen
 import com.fluly.launcher.ui.editor.agent.WatchAgentPanel
-import com.fluly.launcher.ui.theme.WatchColors
 import com.fluly.launcher.ui.editor.EditorResourceThumbnail
 import com.fluly.launcher.watchface.editor.WatchEditorResourceEntry
 import com.fluly.launcher.watchface.editor.WatchEditorResourceKind
@@ -4313,7 +4312,7 @@ private fun EditorResourceManagerOverlay(
                                     Icon(
                                         MiuixIcons.Delete,
                                         contentDescription = stringResource(R.string.action_remove),
-                                        tint = WatchColors.ActiveRed,
+                                        tint = LauncherTheme.style.errorColor,
                                         modifier = Modifier.size(17.dp),
                                     )
                                 }

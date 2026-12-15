@@ -77,7 +77,6 @@ import com.fluly.launcher.ui.style.FlulySlider
 import com.fluly.launcher.ui.style.FlulySwitch
 import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.ProvideGlobalUiScale
-import com.fluly.launcher.ui.theme.WatchColors
 import com.fluly.launcher.ui.theme.WatchLauncherTheme
 import com.fluly.launcher.util.RecentsVisibility
 import com.fluly.launcher.viewmodel.LauncherViewModel
@@ -305,7 +304,7 @@ private fun InternalWatchFaceConfigScreen(
                 if (isPhoto) R.string.internal_watchface_photo_subtitle
                 else R.string.internal_watchface_video_subtitle,
             ),
-            color = WatchColors.TextTertiary,
+            color = LauncherTheme.style.tertiaryTextColor,
             fontSize = 13.sp
         )
         Spacer(modifier = Modifier.height(22.dp))
@@ -590,7 +589,7 @@ private fun ActionButton(
                 scaleY = pressScale
             }
             .clip(launcherStyle.rowShape)
-            .background(if (enabled) WatchColors.SurfaceGlass else WatchColors.InactiveGray)
+            .background(if (enabled) LauncherTheme.style.cardColor else LauncherTheme.style.secondaryTextColor.copy(alpha = 0.20f))
             .pointerInput(enabled, onLongClick) {
                 if (!enabled) return@pointerInput
                 detectTapGestures(
@@ -608,7 +607,7 @@ private fun ActionButton(
     ) {
         Text(
             text = text,
-            color = if (enabled) WatchColors.ActiveCyan else WatchColors.TextTertiary,
+            color = if (enabled) LauncherTheme.style.accentColor else LauncherTheme.style.tertiaryTextColor,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium
         )
@@ -662,18 +661,18 @@ private fun CustomTextField(
         placeholder = {
             Text(
                 stringResource(R.string.internal_watchface_custom_text_hint),
-                color = WatchColors.TextTertiary,
+                color = LauncherTheme.style.tertiaryTextColor,
             )
         },
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = WatchColors.SurfaceGlass,
-            unfocusedContainerColor = WatchColors.SurfaceGlass,
-            disabledContainerColor = WatchColors.SurfaceGlass,
+            focusedContainerColor = LauncherTheme.style.cardColor,
+            unfocusedContainerColor = LauncherTheme.style.cardColor,
+            disabledContainerColor = LauncherTheme.style.cardColor,
             focusedTextColor = launcherStyle.bodyColor,
             unfocusedTextColor = launcherStyle.bodyColor,
-            focusedIndicatorColor = WatchColors.ActiveCyan,
+            focusedIndicatorColor = LauncherTheme.style.accentColor,
             unfocusedIndicatorColor = launcherStyle.outlineColor,
-            cursorColor = WatchColors.ActiveCyan
+            cursorColor = LauncherTheme.style.accentColor
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -695,7 +694,7 @@ private fun ColorRgbSliderGroup(
         modifier = Modifier
             .fillMaxWidth()
             .clip(launcherStyle.rowShape)
-            .background(WatchColors.SurfaceGlass)
+            .background(LauncherTheme.style.cardColor)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Row(
@@ -730,7 +729,7 @@ private fun ColorChannelSlider(
 ) {
     Text(
         text = "$label  $value",
-        color = WatchColors.TextTertiary,
+        color = LauncherTheme.style.tertiaryTextColor,
         fontSize = 12.sp,
         modifier = Modifier.padding(top = 8.dp)
     )
@@ -843,14 +842,14 @@ private fun SmallChoiceChip(
                 scaleY = pressScale
             }
             .clip(launcherStyle.rowShape)
-            .background(if (selected) WatchColors.ActiveCyan.copy(alpha = 0.22f) else WatchColors.SurfaceGlass)
+            .background(if (selected) LauncherTheme.style.accentColor.copy(alpha = 0.22f) else LauncherTheme.style.cardColor)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            color = if (selected) WatchColors.ActiveCyan else launcherStyle.bodyColor,
+            color = if (selected) LauncherTheme.style.accentColor else launcherStyle.bodyColor,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium
         )
@@ -877,7 +876,7 @@ private fun ToggleRow(
         label = "clock_toggle_knob_offset"
     )
     val trackColor by animateColorAsState(
-        targetValue = if (enabled) WatchColors.ActiveGreen else WatchColors.InactiveGray,
+        targetValue = if (enabled) LauncherTheme.style.positiveColor else LauncherTheme.style.secondaryTextColor.copy(alpha = 0.20f),
         label = "clock_toggle_track_color"
     )
     Row(
@@ -888,7 +887,7 @@ private fun ToggleRow(
                 scaleY = pressScale
             }
             .clip(launcherStyle.rowShape)
-            .background(WatchColors.SurfaceGlass)
+            .background(LauncherTheme.style.cardColor)
             .clickable(interactionSource = interaction, indication = null, onClick = onToggle)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,

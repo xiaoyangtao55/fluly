@@ -89,7 +89,6 @@ import com.fluly.launcher.R
 import com.fluly.launcher.motion.LocalFlulyMotionProfile
 import com.fluly.launcher.motion.asFloatAnimationSpec
 import com.fluly.launcher.ui.theme.LauncherTheme
-import com.fluly.launcher.ui.theme.WatchColors
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -883,7 +882,7 @@ private fun CollapsedStackCard(
             )
             Text(
                 stringResource(R.string.notification_hidden_messages_fmt, hiddenCount),
-                color = WatchColors.TextTertiary,
+                color = LauncherTheme.style.tertiaryTextColor,
                 fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
@@ -945,7 +944,7 @@ private fun NotificationCard(
                 Column(Modifier.weight(1f)) {
                     Text(entry.title.ifBlank { entry.appLabel }, color = launcherStyle.titleColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(2.dp))
-                    Text(subtitle, color = WatchColors.TextSecondary, fontSize = 13.sp, maxLines = 2)
+                    Text(subtitle, color = LauncherTheme.style.secondaryTextColor, fontSize = 13.sp, maxLines = 2)
                 }
                 if (trailing.isNotBlank()) {
                     Spacer(Modifier.width(10.dp))

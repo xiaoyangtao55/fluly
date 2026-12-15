@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fluly.launcher.ui.theme.LauncherTheme
-import com.fluly.launcher.ui.theme.WatchColors
 
 /**
  * 等宽数字 + 去掉字体内边距：电量 9% → 10% 时整行宽度不再跳动。
@@ -76,9 +75,9 @@ fun WatchBatteryPill(
     val clamped = level.coerceIn(0, 100)
     val fill by animateColorAsState(
         targetValue = when {
-            charging -> WatchColors.ActiveGreen
-            clamped <= 10 -> WatchColors.ActiveRed
-            clamped <= 20 -> WatchColors.ActiveOrange
+            charging -> style.positiveColor
+            clamped <= 10 -> style.errorColor
+            clamped <= 20 -> style.warningColor
             else -> style.titleColor.copy(alpha = 0.5f)
         },
         animationSpec = spring(dampingRatio = 0.92f, stiffness = 700f),

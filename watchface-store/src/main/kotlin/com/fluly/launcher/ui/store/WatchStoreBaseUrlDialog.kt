@@ -1,5 +1,6 @@
 package com.fluly.launcher.ui.store
 
+import com.fluly.launcher.ui.theme.LauncherTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fluly.launcher.watchface.store.ui.R
-import com.fluly.launcher.ui.theme.WatchColors
 import com.fluly.launcher.watchface.store.WatchStoreUiPreferences
 
 /**
@@ -61,11 +61,11 @@ fun WatchStoreBaseUrlDialog(
                         Text(stringResource(R.string.settings_watch_store_market_url_hint))
                     },
                 )
-                error?.let { Text(it, color = WatchColors.ActiveRed) }
+                error?.let { Text(it, color = LauncherTheme.style.errorColor) }
                 if (isHttp) {
                     Text(
                         stringResource(R.string.settings_watch_store_market_url_http_warning),
-                        color = WatchColors.ActiveRed,
+                        color = LauncherTheme.style.errorColor,
                         fontSize = 12.sp,
                     )
                 }

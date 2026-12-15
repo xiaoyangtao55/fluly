@@ -53,7 +53,6 @@ import com.fluly.launcher.ui.style.FlulyAlertDialog
 import com.fluly.launcher.ui.style.FlulyLoadingIndicator
 import com.fluly.launcher.ui.style.FlulySettingsRow
 import com.fluly.launcher.ui.theme.LauncherTheme
-import com.fluly.launcher.ui.theme.WatchColors
 import com.fluly.launcher.store.watchStoreSocialErrorMessage
 import com.fluly.launcher.watchface.store.HttpWatchStoreApi
 import com.fluly.launcher.watchface.store.WatchStoreAccount
@@ -301,7 +300,7 @@ fun WatchStoreProfileOverlay(
             ) {
                 Text(
                     stringResource(R.string.watch_store_logout),
-                    color = WatchColors.ActiveRed,
+                    color = LauncherTheme.style.errorColor,
                 )
             }
         }

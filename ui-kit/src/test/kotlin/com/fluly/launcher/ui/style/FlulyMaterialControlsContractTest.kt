@@ -12,12 +12,13 @@ class FlulyMaterialControlsContractTest {
     private val controls get() = source("ui-kit/src/main/kotlin/com/fluly/launcher/ui/style/FlulyControls.kt")
 
     @Test
-    fun switchesAndSlidersUseMaterialRegardlessOfPageStyle() {
+    fun switchesStayMaterialWhileSlidersUseMiuix() {
         val source = controls.substringBefore("fun FlulyTextField")
         assertTrue(source.contains("Md3Switch(checked, onCheckedChange, modifier, enabled)"))
         assertTrue(source.contains("Md3SwitchIndicator(checked, modifier, enabled)"))
-        assertTrue(source.contains("Md3Slider("))
-        listOf("AppleSwitch", "AppleSlider", "MiuixStyleSwitch", "MiuixStyleSlider", "when (LauncherTheme.style.uiStyle)").forEach {
+        assertTrue(source.contains("MiuixStyleSlider("))
+        assertFalse(source.contains("Md3Slider("))
+        listOf("AppleSwitch", "AppleSlider", "MiuixStyleSwitch", "when (LauncherTheme.style.uiStyle)").forEach {
             assertFalse("Old style dispatch must not return: $it", source.contains(it))
         }
     }

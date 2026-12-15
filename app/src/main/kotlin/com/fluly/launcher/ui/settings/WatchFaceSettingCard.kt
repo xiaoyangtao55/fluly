@@ -41,7 +41,6 @@ import com.fluly.launcher.ui.home.BuiltInWatchFacePreview
 import com.fluly.launcher.ui.theme.LauncherTheme
 import com.fluly.launcher.ui.theme.RoundElementRole
 import com.fluly.launcher.ui.theme.UiStyle
-import com.fluly.launcher.ui.theme.WatchColors
 import com.fluly.launcher.ui.theme.roundAwareCompactShape
 import com.fluly.launcher.ui.common.isFlulyScreenRound
 import com.fluly.launcher.watchface.BUILT_IN_PHOTO_WATCHFACE_ID
